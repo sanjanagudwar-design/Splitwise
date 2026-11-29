@@ -1,7 +1,14 @@
 # Evenly
 > **"Split expenses. Stay even."**
 
-The modern, ultra-responsive expense splitting web application designed specifically for Indian users, groups, flatmates, and trips. Built with React 18, TypeScript, Tailwind CSS, TanStack Query, Framer Motion, and native UPI payment integration.
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-4F46E5?style=for-the-badge&logo=google-chrome&logoColor=white)](https://sanjanagudwar-design.github.io/Splitwise/)
+[![GitHub Repo](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/sanjanagudwar-design/Splitwise)
+[![License: MIT](https://img.shields.io/badge/License-MIT-06B6D4?style=for-the-badge)](LICENSE)
+[![Tests Passing](https://img.shields.io/badge/Vitest-13%20Passed-16A34A?style=for-the-badge&logo=vitest&logoColor=white)](https://github.com/sanjanagudwar-design/Splitwise)
+
+🌐 **Live Application URL**: [https://sanjanagudwar-design.github.io/Splitwise/](https://sanjanagudwar-design.github.io/Splitwise/)
+
+The modern, ultra-responsive expense splitting web application designed specifically for Indian users, groups, flatmates, and trips. Built with React 19, TypeScript, Tailwind CSS, TanStack Query, Framer Motion, and native UPI payment integration.
 
 ---
 
@@ -168,5 +175,79 @@ npm run build
 
 ---
 
+## 🎯 Interview Prep & Engineering Deep-Dive (10 Questions & Model Answers)
+
+<details>
+<summary><strong>1. Why store amounts in integer paise instead of floating-point numbers?</strong></summary>
+<p>
+JavaScript IEEE-754 double-precision floating-point numbers cannot accurately represent base-10 fractions (e.g. <code>0.1 + 0.2 = 0.30000000000000004</code>). In financial systems, small rounding drifts compound into balance mismatches. By storing money as integer paise, every operation is an exact integer calculation, and remaining paise (e.g., ₹100 split across 3 people = 3334, 3333, 3333 paise) are allocated sequentially with zero loss.
+</p>
+</details>
+
+<details>
+<summary><strong>2. How does the Debt Simplification algorithm work, and what is its time complexity?</strong></summary>
+<p>
+It condenses a directed debt multi-graph into at most $V - 1$ settlement transactions using a Greedy Bipartite Net Balance Minimization approach. For each member $i$, it computes their net balance $B_i = \sum \text{Paid} - \sum \text{Owed}$. It partitions members into Debtors ($B_i < 0$) and Creditors ($B_i > 0$), sorts both descending, and repeatedly matches the largest debtor with the largest creditor for $\min(|B_{\text{debtor}}|, B_{\text{creditor}})$. Sorting takes $\mathcal{O}(V \log V)$, and greedy matching takes $\mathcal{O}(V)$, yielding an overall time complexity of $\mathcal{O}(V \log V)$ and space complexity of $\mathcal{O}(V)$.
+</p>
+</details>
+
+<details>
+<summary><strong>3. How does the double-entry zero-sum invariant work?</strong></summary>
+<p>
+In any closed financial group, the sum of what everyone has paid must equal the sum of what everyone has consumed. Therefore, $\sum_{i=1}^V \text{NetBalance}_i \equiv 0$ is a strict invariant. Our automated test suite asserts this invariant across multi-payer and custom split scenarios.
+</p>
+</details>
+
+<details>
+<summary><strong>4. How is UPI QR code and deep linking implemented?</strong></summary>
+<p>
+UPI specifications mandate the URI format: <code>upi://pay?pa={upiId}&pn={payeeName}&am={amount}&cu=INR&tn={note}</code>. Evenly dynamically constructs this URI and encodes it into an SVG QR code using <code>qrcode.react</code> (ensuring a pure white container background for scanning reliability), and renders a direct deep-link button for mobile users to open GPay, PhonePe, or Paytm in 1 tap.
+</p>
+</details>
+
+<details>
+<summary><strong>5. How does the frontend handle route code splitting and bundle performance?</strong></summary>
+<p>
+Rather than synchronously importing all views into <code>App.tsx</code>, routes are imported dynamically using <code>React.lazy()</code> (e.g. <code>lazy(() => import('./pages/InsightsPage'))</code>) wrapped in a custom Suspense fallback. This separates heavy libraries (like Recharts and canvas-confetti) into isolated chunks, reducing the initial bundle size to under 480 kB.
+</p>
+</details>
+
+<details>
+<summary><strong>6. How is broken access control (IDOR) prevented in the enterprise backend design?</strong></summary>
+<p>
+At the service and controller layer, all group and expense endpoints enforce method-level security: <code>@PreAuthorize("@groupSecurity.isMember(#groupId, authentication.principal.id)")</code>. A user cannot access or tamper with group records unless their authenticated UUID exists in the <code>group_members</code> junction table.
+</p>
+</details>
+
+<details>
+<summary><strong>7. How is tri-lingual internationalization structured?</strong></summary>
+<p>
+Using <code>react-i18next</code>, the application contains complete language dictionaries for English (<code>en.json</code>), Marathi (<code>mr.json</code>), and Hindi (<code>hi.json</code>). Components consume translations via <code>t("key")</code> with interpolation (e.g. <code>t("settle.confirmPrompt", { amount, payer, receiver })</code>). The user's preferred language persists in <code>localStorage</code>.
+</p>
+</details>
+
+<details>
+<summary><strong>8. How are cyclic debts (A owes B, B owes C, C owes A) eliminated?</strong></summary>
+<p>
+Because Evenly first computes the net balance of each individual, intermediate circular transactions cancel out naturally. If A owes B ₹100, B owes C ₹100, and C owes A ₹100, everyone's net balance is ₹0, resulting in 0 required transactions rather than 3 wire transfers.
+</p>
+</details>
+
+<details>
+<summary><strong>9. How are file uploads and inputs sanitized against vulnerabilities?</strong></summary>
+<p>
+Expense descriptions and notes pass through regex HTML tag stripping (<code>str.replace(/<[^>]*>?/gm, '')</code>) to prevent stored XSS attacks. Receipt uploads are verified client-side for MIME type (JPEG, PNG, WEBP, PDF) and size (strict 5 MB threshold) before being processed.
+</p>
+</details>
+
+<details>
+<summary><strong>10. How does the Indian Dining Tax & Tip Calculator work?</strong></summary>
+<p>
+Restaurant bills in India include GST (5%, 12%, or 18%) and discretionary tips. The calculator takes the base pre-tax amount, computes $\text{Total} = \text{Base} \times (1 + (\text{GST} + \text{Tip}) / 100)$, and seamlessly populates the bill's total amount in paise before distributing shares among selected members.
+</p>
+</details>
+
+---
+
 ## 🛡️ License
-MIT License. Built with ❤️ for India.
+MIT License. Built with ❤️ for Indian users.
