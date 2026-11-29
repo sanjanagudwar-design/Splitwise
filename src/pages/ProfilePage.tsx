@@ -1,0 +1,176 @@
+import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
+import {
+  User as UserIcon,
+  QrCode,
+  Globe,
+  Palette,
+  CheckCircle,
+  Save,
+} from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
+
+export const ProfilePage: React.FC = () => {
+  const { t, i18n } = useTranslation();
+  const { user, updateUser } = useAuth();
+  const { theme, setTheme } = useTheme();
+  const navigate = useNavigate();
+
+  if (!user) {
+    navigate('/login');
+    return null;
+  }
+
+  const [name, setName] = useState(user.name);
+  const [upiId, setUpiId] = useState(user.upiId || '');
+  const [selectedLanguage, setSelectedLanguage] = useState(i18n.language);
+  const [selectedTheme, setSelectedTheme] = useState(theme);
+  const [savedSuccess, setSavedSuccess] = useState(false);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateUser({
+      name: name.trim(),
+      upiId: upiId.trim(),
+    });
+
+    if (selectedLanguage !== i18n.language) {
+      i18n.changeLanguage(selectedLanguage);
+    }
+
+    if (selectedTheme !== theme) {
+      setTheme(selectedTheme);
+    }
+
+    setSavedSuccess(true);
+    setTimeout(() => setSavedSuccess(false), 3000);
+  };
+
+  return (
+    <div className="max-w-2xl mx-auto space-y-6 animate-in fade-in duration-200">
+      <div>
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-text tracking-tight flex items-center gap-2.5">
+          <UserIcon className="w-7 h-7 text-primary" />
+          <span>{t('profile.title')}</span>
+        </h1>
+        <p className="text-sm text-muted mt-1">{t('profile.subtitle')}</p>
+      </div>
+
+      {savedSuccess && (
+        <div className="p-4 rounded-2xl bg-owed/15 border border-owed/30 text-owed text-sm font-bold flex items-center gap-2 shadow-lg animate-in slide-in-from-top-4 duration-200">
+          <CheckCircle className="w-5 h-5" />
+          <span>{t('profile.savedSuccess')}</span>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {/* Personal Details Card */}
+        <div className="p-6 rounded-3xl bg-card border border-border shadow-soft space-y-4">
+          <h2 className="text-base font-bold text-text flex items-center gap-2">
+            <UserIcon className="w-4 h-4 text-primary" />
+            <span>{t('profile.personalInfo')}</span>
+          </h2>
+
+          <div className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-text uppercase tracking-wider mb-1">
+                {t('profile.name')}
+              </label>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full px-4 py-2.5 rounded-xl border border-border bg-bg text-text text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-text uppercase tracking-wider mb-1">
+                {t('profile.email')}
+              </label>
+              <input
+                type="email"
+                disabled
+                value={user.email}
+                className="w-full px-4 py-2.5 rounded-xl border border-border bg-bg/50 text-muted text-sm cursor-not-allowed"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-text uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                <QrCode className="w-4 h-4 text-accent" />
+                <span>{t('profile.upiId')}</span>
+              </label>
+              <input
+                type="text"
+                value={upiId}
+                onChange={(e) => setUpiId(e.target.value)}
+                placeholder={t('profile.upiPlaceholder')}
+                className="w-full px-4 py-2.5 rounded-xl border border-border bg-bg text-text text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/40"
+              />
+              <p className="text-xs text-muted mt-1">{t('profile.upiHelp')}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Display & Language Preferences Card */}
+        <div className="p-6 rounded-3xl bg-card border border-border shadow-soft space-y-4">
+          <h2 className="text-base font-bold text-text flex items-center gap-2">
+            <Palette className="w-4 h-4 text-primary" />
+            <span>{t('profile.preferences')}</span>
+          </h2>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Language Selection */}
+            <div>
+              <label className="block text-xs font-semibold text-text uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                <Globe className="w-4 h-4 text-muted" />
+                <span>{t('profile.language')}</span>
+              </label>
+              <select
+                value={selectedLanguage}
+                onChange={(e) => setSelectedLanguage(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl border border-border bg-bg text-text text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-primary/40"
+              >
+                <option value="en">English</option>
+                <option value="mr">मराठी (Marathi)</option>
+                <option value="hi">हिन्दी (Hindi)</option>
+              </select>
+            </div>
+
+            {/* Theme Selection */}
+            <div>
+              <label className="block text-xs font-semibold text-text uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                <Palette className="w-4 h-4 text-muted" />
+                <span>{t('profile.theme')}</span>
+              </label>
+              <select
+                value={selectedTheme}
+                onChange={(e) => setSelectedTheme(e.target.value as 'light' | 'dark' | 'system')}
+                className="w-full px-3 py-2.5 rounded-xl border border-border bg-bg text-text text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-primary/40"
+              >
+                <option value="system">{t('profile.themeSystem')}</option>
+                <option value="light">{t('profile.themeLight')}</option>
+                <option value="dark">{t('profile.themeDark')}</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* Actions */}
+        <div className="flex items-center justify-end">
+          <button
+            type="submit"
+            className="btn-primary text-sm font-bold flex items-center gap-2 !py-2.5 !px-6 shadow-md"
+          >
+            <Save className="w-4 h-4" />
+            <span>{t('profile.saveChanges')}</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+};

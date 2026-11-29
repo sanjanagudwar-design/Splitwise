@@ -1,0 +1,451 @@
+import React, { useState } from 'react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import {
+  ArrowLeft,
+  Plus,
+  Share2,
+  Receipt,
+  Scale,
+  Users,
+  PieChart,
+  ArrowRightLeft,
+  Calendar,
+  Trash2,
+  Check,
+  Tag,
+} from 'lucide-react';
+import { api } from '../api/client';
+import { useAuth } from '../context/AuthContext';
+import { calculateBalances } from '../lib/balanceUtils';
+import { formatCurrency, paiseToRupees } from '../lib/formatters';
+import { AddExpenseModal } from '../components/expense/AddExpenseModal';
+import { type Expense, type User } from '../api/mockData';
+
+export const GroupPage: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+
+  const [activeTab, setActiveTab] = useState<'expenses' | 'balances' | 'members' | 'insights'>('expenses');
+  const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  if (!user) {
+    navigate('/login');
+    return null;
+  }
+
+  const group = api.getGroupById(id || '');
+
+  if (!group) {
+    return (
+      <div className="text-center py-16 space-y-4">
+        <p className="text-base font-semibold text-text">Group not found</p>
+        <Link to="/dashboard" className="btn-primary text-xs font-bold">
+          {t('common.back')} to Dashboard
+        </Link>
+      </div>
+    );
+  }
+
+  const expenses = api.getExpenses(group.id);
+  const balances = calculateBalances(expenses, group.members);
+  const userBalance = balances[user.id]?.netPaise || 0;
+
+  const totalGroupSpentPaise = expenses.reduce((sum: number, e: Expense) => sum + e.amountPaise, 0);
+  const userSharePaise = balances[user.id]?.sharePaise || 0;
+
+  const handleCopyInvite = () => {
+    navigator.clipboard.writeText(window.location.href);
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2000);
+  };
+
+  const handleDeleteExpense = (expenseId: string) => {
+    if (confirm(t('expense.deleteConfirm'))) {
+      api.deleteExpense(expenseId);
+      // Trigger re-render by navigating or updating state
+      navigate(`/group/${group.id}`);
+    }
+  };
+
+  return (
+    <div className="space-y-6 animate-in fade-in duration-200">
+      {/* Back button & Actions */}
+      <div className="flex items-center justify-between">
+        <Link
+          to="/dashboard"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-text transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>{t('common.back')}</span>
+        </Link>
+
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleCopyInvite}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-card text-text hover:bg-bg text-xs font-semibold shadow-sm transition-colors"
+            title={t('group.inviteLink')}
+          >
+            {copiedLink ? (
+              <>
+                <Check className="w-3.5 h-3.5 text-owed" />
+                <span className="text-owed">Copied!</span>
+              </>
+            ) : (
+              <>
+                <Share2 className="w-3.5 h-3.5 text-muted" />
+                <span>{t('group.inviteLink')}</span>
+              </>
+            )}
+          </button>
+
+          <Link
+            to="/settle-up"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-border bg-card text-text hover:bg-bg text-xs font-semibold shadow-sm transition-colors"
+          >
+            <ArrowRightLeft className="w-3.5 h-3.5 text-accent" />
+            <span>{t('group.settleUp')}</span>
+          </Link>
+
+          <button
+            onClick={() => setIsAddExpenseOpen(true)}
+            className="btn-primary text-xs font-bold !py-1.5 !px-3.5 flex items-center gap-1.5"
+            id="tour-add-expense-btn"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{t('group.addExpense')}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Group Header Card */}
+      <div className="p-6 rounded-3xl bg-card border border-border shadow-soft flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div>
+          <div className="flex items-center gap-2 mb-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-primary px-2.5 py-1 rounded-lg bg-primary/10">
+              {group.category}
+            </span>
+            <span className="text-xs text-muted">
+              {t('group.memberCount_other', { count: group.members.length })}
+            </span>
+          </div>
+
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-text tracking-tight">
+            {group.name}
+          </h1>
+
+          <div className="flex items-center gap-2 mt-3">
+            <div className="flex -space-x-2">
+              {group.members.map((m: User) => (
+                <div
+                  key={m.id}
+                  className={`w-7 h-7 rounded-full ring-2 ring-card ${m.avatarColor || 'bg-primary'} text-white text-[10px] font-bold flex items-center justify-center uppercase`}
+                  title={`${m.name} (${m.email})`}
+                >
+                  {m.name.slice(0, 2)}
+                </div>
+              ))}
+            </div>
+            <span className="text-xs text-muted font-medium ml-1">
+              {group.members.map((m: User) => m.name.split(' ')[0]).join(', ')}
+            </span>
+          </div>
+        </div>
+
+        {/* Financial Highlights */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-4 md:pt-0 border-t md:border-t-0 md:border-l border-border md:pl-6">
+          <div>
+            <span className="text-[11px] font-semibold uppercase text-muted block">
+              {t('group.totalSpent')}
+            </span>
+            <span className="text-lg sm:text-xl font-bold font-mono text-text">
+              {formatCurrency(paiseToRupees(totalGroupSpentPaise))}
+            </span>
+          </div>
+
+          <div>
+            <span className="text-[11px] font-semibold uppercase text-muted block">
+              {t('group.yourShare')}
+            </span>
+            <span className="text-lg sm:text-xl font-bold font-mono text-text">
+              {formatCurrency(paiseToRupees(userSharePaise))}
+            </span>
+          </div>
+
+          <div className="col-span-2 sm:col-span-1">
+            <span className="text-[11px] font-semibold uppercase text-muted block">
+              Your Net Balance
+            </span>
+            <span
+              className={`text-lg sm:text-xl font-bold font-mono ${
+                userBalance > 0
+                  ? 'text-owed'
+                  : userBalance < 0
+                  ? 'text-owe'
+                  : 'text-muted'
+              }`}
+            >
+              {userBalance === 0
+                ? 'Settled up'
+                : `${userBalance > 0 ? '+' : '-'}${formatCurrency(
+                    Math.abs(userBalance) / 100
+                  )}`}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Navigation Tabs */}
+      <div className="flex items-center gap-2 border-b border-border overflow-x-auto pb-px">
+        {(
+          [
+            { id: 'expenses', label: t('group.expensesTab'), icon: Receipt },
+            { id: 'balances', label: t('group.balancesTab'), icon: Scale },
+            { id: 'members', label: t('group.membersTab'), icon: Users },
+            { id: 'insights', label: t('group.insightsTab'), icon: PieChart },
+          ] as const
+        ).map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 transition-all whitespace-nowrap ${
+                isActive
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-muted hover:text-text'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              <span>{tab.label}</span>
+              {tab.id === 'expenses' && (
+                <span className="ml-1 text-xs px-2 py-0.5 rounded-full bg-border text-muted">
+                  {expenses.length}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* TAB CONTENT */}
+
+      {/* 1. Expenses Tab */}
+      {activeTab === 'expenses' && (
+        <div className="space-y-3">
+          {expenses.length === 0 ? (
+            <div className="p-12 text-center rounded-3xl bg-card border border-dashed border-border space-y-3">
+              <Receipt className="w-12 h-12 text-muted mx-auto stroke-1" />
+              <p className="text-sm font-semibold text-text">{t('group.emptyExpenses')}</p>
+              <button
+                onClick={() => setIsAddExpenseOpen(true)}
+                className="btn-primary text-xs font-bold"
+              >
+                {t('group.addExpense')}
+              </button>
+            </div>
+          ) : (
+            expenses.map((expense: Expense) => {
+              const mySplit = expense.splits.find((s) => s.userId === user.id);
+              const myPaid = expense.paidBy.find((p) => p.userId === user.id);
+              const payerName = group.members.find((m: User) => m.id === expense.paidBy[0]?.userId)?.name || 'Someone';
+
+              return (
+                <div
+                  key={expense.id}
+                  className="p-4 sm:p-5 rounded-2xl bg-card border border-border shadow-soft flex items-center justify-between gap-4 hover:border-primary/30 transition-all"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                      <Tag className="w-5 h-5" />
+                    </div>
+
+                    <div className="min-w-0">
+                      <h4 className="text-sm sm:text-base font-bold text-text truncate">
+                        {expense.description}
+                      </h4>
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-muted mt-0.5">
+                        <span className="font-medium text-text">
+                          {payerName} paid {formatCurrency(expense.amountPaise / 100)}
+                        </span>
+                        <span>•</span>
+                        <span className="flex items-center gap-1">
+                          <Calendar className="w-3 h-3" />
+                          {expense.date}
+                        </span>
+                        {expense.notes && (
+                          <>
+                            <span>•</span>
+                            <span className="italic truncate max-w-[150px]">{expense.notes}</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Your balance on this specific bill */}
+                  <div className="flex items-center gap-4 shrink-0">
+                    <div className="text-right">
+                      <span className="text-[10px] text-muted block uppercase font-semibold">
+                        Your share
+                      </span>
+                      <span
+                        className={`text-sm sm:text-base font-mono font-bold ${
+                          myPaid && myPaid.amountPaise > 0
+                            ? 'text-owed'
+                            : mySplit && mySplit.amountPaise > 0
+                            ? 'text-owe'
+                            : 'text-muted'
+                        }`}
+                      >
+                        {myPaid && myPaid.amountPaise > 0
+                          ? `+${formatCurrency((myPaid.amountPaise - (mySplit?.amountPaise || 0)) / 100)}`
+                          : mySplit && mySplit.amountPaise > 0
+                          ? `-${formatCurrency(mySplit.amountPaise / 100)}`
+                          : 'Not involved'}
+                      </span>
+                    </div>
+
+                    <button
+                      onClick={() => handleDeleteExpense(expense.id)}
+                      className="p-2 rounded-xl text-muted hover:text-danger hover:bg-danger/10 transition-colors"
+                      title={t('expense.deleteExpense')}
+                      aria-label={t('expense.deleteExpense')}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
+
+      {/* 2. Balances Tab */}
+      {activeTab === 'balances' && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {group.members.map((member: User) => {
+            const bal = balances[member.id]?.netPaise || 0;
+            return (
+              <div
+                key={member.id}
+                className="p-5 rounded-2xl bg-card border border-border shadow-soft flex items-center justify-between"
+              >
+                <div className="flex items-center gap-3">
+                  <div
+                    className={`w-10 h-10 rounded-full ${member.avatarColor || 'bg-primary'} text-white text-xs font-bold flex items-center justify-center uppercase shadow-sm`}
+                  >
+                    {member.name.slice(0, 2)}
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-bold text-text">
+                      {member.name} {member.id === user.id && `(${t('common.you')})`}
+                    </h4>
+                    <p className="text-xs text-muted font-mono">{member.upiId || 'No UPI ID'}</p>
+                  </div>
+                </div>
+
+                <div className="text-right">
+                  <span className="text-[10px] text-muted block uppercase font-semibold">
+                    {bal > 0 ? 'Gets back' : bal < 0 ? 'Owes' : 'Settled'}
+                  </span>
+                  <span
+                    className={`text-sm sm:text-base font-mono font-bold ${
+                      bal > 0 ? 'text-owed' : bal < 0 ? 'text-owe' : 'text-muted'
+                    }`}
+                  >
+                    {bal === 0 ? '₹0.00' : formatCurrency(Math.abs(bal) / 100)}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* 3. Members Tab */}
+      {activeTab === 'members' && (
+        <div className="p-6 rounded-3xl bg-card border border-border shadow-soft space-y-4">
+          <h3 className="text-base font-bold text-text">
+            {t('group.membersTab')} ({group.members.length})
+          </h3>
+          <div className="divide-y divide-border">
+            {group.members.map((m: User) => (
+              <div key={m.id} className="py-3.5 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div
+                    className={`w-9 h-9 rounded-full ${m.avatarColor || 'bg-primary'} text-white text-xs font-bold flex items-center justify-center uppercase`}
+                  >
+                    {m.name.slice(0, 2)}
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-bold text-text">{m.name}</h4>
+                    <p className="text-xs text-muted">{m.email}</p>
+                  </div>
+                </div>
+
+                <div className="text-right">
+                  <span className="text-xs font-mono font-semibold text-text bg-bg px-2.5 py-1 rounded-lg border border-border">
+                    {m.upiId || 'No UPI set'}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 4. Insights Tab */}
+      {activeTab === 'insights' && (
+        <div className="p-6 rounded-3xl bg-card border border-border shadow-soft space-y-4">
+          <h3 className="text-base font-bold text-text">{t('group.insightsTab')}</h3>
+          <p className="text-xs text-muted">
+            Overview of expenses by category for {group.name}:
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {expenses.map((e: Expense) => (
+              <div
+                key={e.id}
+                className="p-3.5 rounded-xl bg-bg border border-border flex items-center justify-between text-xs"
+              >
+                <div>
+                  <span className="font-semibold text-text block">{e.description}</span>
+                  <span className="text-muted">{t(`categories.${e.category}`)}</span>
+                </div>
+                <span className="font-mono font-bold text-text">
+                  {formatCurrency(e.amountPaise / 100)}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Floating Add Expense Action Button */}
+      <button
+        onClick={() => setIsAddExpenseOpen(true)}
+        className="fixed bottom-20 right-6 z-40 px-5 py-3 rounded-full bg-primary text-white shadow-xl hover:shadow-2xl hover:scale-105 transition-all flex items-center gap-2 font-bold text-sm focus:outline-none focus:ring-4 focus:ring-primary/30"
+      >
+        <Plus className="w-5 h-5" />
+        <span>{t('group.addExpense')}</span>
+      </button>
+
+      {/* Add Expense Modal */}
+      <AddExpenseModal
+        group={group}
+        isOpen={isAddExpenseOpen}
+        onClose={() => setIsAddExpenseOpen(false)}
+        onExpenseAdded={() => {
+          // Re-render
+          navigate(`/group/${group.id}`);
+        }}
+      />
+    </div>
+  );
+};
