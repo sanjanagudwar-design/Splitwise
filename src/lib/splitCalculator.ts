@@ -88,8 +88,10 @@ export function calculateSplits(
       (a, b) => (items[b].percentage || 0) - (items[a].percentage || 0)
     );
 
-    for (let i = 0; i < remainder && i < sortedIndices.length; i++) {
-      items[sortedIndices[i]].amountPaise += 1;
+    if (pctValid && remainder > 0 && sortedIndices.length > 0) {
+      for (let i = 0; i < remainder; i++) {
+        items[sortedIndices[i % sortedIndices.length]].amountPaise += 1;
+      }
     }
 
     return {

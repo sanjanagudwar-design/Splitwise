@@ -1,0 +1,316 @@
+openapi: 3.0.3
+info:
+  title: Evenly REST API
+  description: |
+    Production-grade enterprise REST API specification for Evenly ("Split expenses. Stay even."),
+    an expense splitting platform tailored for Indian flatmates, trips, and friends with instant UPI settle-ups.
+    Built with Spring Boot 3.3, Java 17, Spring Security + JWT, and PostgreSQL.
+  version: 1.0.0
+  contact:
+    name: Evenly Engineering
+    email: dev@evenly.in
+servers:
+  - url: https://api.evenly.in/api/v1
+    description: Production Cluster
+  - url: http://localhost:8080/api/v1
+    description: Local Spring Boot Development Server
+
+paths:
+  /auth/register:
+    post:
+      summary: Register a new user account
+      tags: [Authentication]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Validation error or duplicate email
+
+  /auth/login:
+    post:
+      summary: Authenticate user and obtain JWT access token
+      tags: [Authentication]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Invalid credentials
+
+  /groups:
+    get:
+      summary: List all active groups for authenticated user
+      security:
+        - BearerAuth: []
+      tags: [Groups]
+      responses:
+        '200':
+          description: List of groups
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GroupSummary'
+    post:
+      summary: Create a new expense sharing group
+      security:
+        - BearerAuth: []
+      tags: [Groups]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateGroupRequest'
+      responses:
+        '201':
+          description: Group created
+
+  /groups/{groupId}/expenses:
+    get:
+      summary: Get paginated expenses in a group
+      security:
+        - BearerAuth: []
+      tags: [Expenses]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Paginated list of expenses
+    post:
+      summary: Add an expense with exact paise split distribution
+      security:
+        - BearerAuth: []
+      tags: [Expenses]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddExpenseRequest'
+      responses:
+        '201':
+          description: Expense recorded with zero paise mismatch
+
+  /groups/{groupId}/debts/simplified:
+    get:
+      summary: Calculate simplified minimal transactions using Greedy Net Balance Minimization
+      security:
+        - BearerAuth: []
+      tags: [Settlement]
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Optimal settlement transactions with UPI links
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SimplifiedDebt'
+
+  /expenses/parse-smart:
+    post:
+      summary: Parse natural language expense query using Claude API
+      security:
+        - BearerAuth: []
+      tags: [AI Parser]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query:
+                  type: string
+                  example: "Dinner 1200 split with Ishwari and Soham"
+      responses:
+        '200':
+          description: Parsed structured expense metadata
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+          example: "Rahul Sharma"
+        email:
+          type: string
+          format: email
+          example: "rahul@example.com"
+        password:
+          type: string
+          format: password
+          minLength: 8
+        upiId:
+          type: string
+          example: "rahul@okaxis"
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: '#/components/schemas/UserDto'
+
+    UserDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+        upiId:
+          type: string
+
+    GroupSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        currency:
+          type: string
+          default: "INR"
+        memberCount:
+          type: integer
+        netBalancePaise:
+          type: integer
+          description: "Net balance in integer paise (positive = owed, negative = owe)"
+
+    AddExpenseRequest:
+      type: object
+      required: [description, amountPaise, category, date, paidBy, splits, splitType]
+      properties:
+        description:
+          type: string
+        amountPaise:
+          type: integer
+          minimum: 1
+          description: "Exact amount stored in integer paise"
+        category:
+          type: string
+          enum: [Food, Transport, Utilities, Entertainment, Groceries, Shopping, Travel, General]
+        date:
+          type: string
+          format: date
+        paidBy:
+          type: array
+          items:
+            type: object
+            required: [userId, amountPaise]
+            properties:
+              userId:
+                type: string
+                format: uuid
+              amountPaise:
+                type: integer
+        splits:
+          type: array
+          items:
+            type: object
+            required: [userId, amountPaise]
+            properties:
+              userId:
+                type: string
+                format: uuid
+              amountPaise:
+                type: integer
+        splitType:
+          type: string
+          enum: [equal, exact, percentage, shares]
+
+    SimplifiedDebt:
+      type: object
+      properties:
+        fromUserId:
+          type: string
+        fromUserName:
+          type: string
+        toUserId:
+          type: string
+        toUserName:
+          type: string
+        toUserUpi:
+          type: string
+        amountPaise:
+          type: integer
+        upiDeepLink:
+          type: string
+          example: "upi://pay?pa=priya@okaxis&pn=Priya%20Patil&am=450.00&cu=INR&tn=Evenly%20Settlement"

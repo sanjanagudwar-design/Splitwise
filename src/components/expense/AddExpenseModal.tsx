@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   X,
@@ -45,6 +45,13 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
   const [date, setDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [notes, setNotes] = useState('');
   const [receiptName, setReceiptName] = useState<string | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
+
+  // Tip & GST Calculator Helper
+  const [showTaxHelper, setShowTaxHelper] = useState(false);
+  const [baseAmount, setBaseAmount] = useState<string>('');
+  const [gstPercent, setGstPercent] = useState<number>(0);
+  const [tipPercent, setTipPercent] = useState<number>(0);
 
   // Payers: default to current user paying 100%
   const [isMultiplePayers, setIsMultiplePayers] = useState(false);
@@ -57,6 +64,19 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
   );
   const [splitType, setSplitType] = useState<'equal' | 'exact' | 'percentage' | 'shares'>('equal');
   const [customSplitValues, setCustomSplitValues] = useState<Record<string, number>>({});
+
+  // Keyboard accessibility: Close on Escape key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    if (isOpen) {
+      window.addEventListener('keydown', handleKeyDown);
+    }
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -137,9 +157,42 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
     }
   };
 
+  const sanitize = (str: string) => str.replace(/<[^>]*>?/gm, '').trim();
+
+  const handleApplyTaxAndTip = () => {
+    const base = parseFloat(baseAmount) || 0;
+    if (base <= 0) return;
+    const gstAmt = (base * gstPercent) / 100;
+    const tipAmt = (base * tipPercent) / 100;
+    const finalTotal = (base + gstAmt + tipAmt).toFixed(2);
+    setAmountRupees(finalTotal);
+    setShowTaxHelper(false);
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setFileError(null);
+    const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+    if (!validTypes.includes(file.type)) {
+      setFileError('Invalid format. Accepted: JPG, PNG, WEBP, PDF.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setFileError('File size exceeds 5 MB limit.');
+      return;
+    }
+
+    setReceiptName(file.name);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!description.trim() || totalPaise <= 0 || !splitResult.isValid || isPayerMismatch) return;
+    const cleanDesc = sanitize(description);
+    const cleanNotes = notes ? sanitize(notes) : undefined;
+
+    if (!cleanDesc || totalPaise <= 0 || !splitResult.isValid || isPayerMismatch) return;
 
     // Prepare paidBy
     let paidBy: { userId: string; amountPaise: number }[] = [];
@@ -156,14 +209,14 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
 
     const created = api.addExpense({
       groupId: group.id,
-      description: description.trim(),
+      description: cleanDesc,
       amountPaise: totalPaise,
       category,
       date,
       paidBy,
       splits: splitResult.splits,
       splitType,
-      notes: notes.trim() || undefined,
+      notes: cleanNotes,
       receiptUrl: receiptName ? 'https://images.unsplash.com/photo-1554415707-9e49fe04e84d' : undefined,
     });
 
@@ -248,9 +301,22 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-text uppercase tracking-wider mb-1">
-                {t('expense.amount')} *
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs font-semibold text-text uppercase tracking-wider">
+                  {t('expense.amount')} *
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowTaxHelper(!showTaxHelper);
+                    if (!baseAmount && amountRupees) setBaseAmount(amountRupees);
+                  }}
+                  className="text-[11px] font-bold text-accent hover:underline flex items-center gap-1"
+                >
+                  <Sparkles className="w-3 h-3" />
+                  <span>{showTaxHelper ? 'Hide GST/Tip' : '+ GST & Tip Calc'}</span>
+                </button>
+              </div>
               <div className="relative">
                 <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-muted">
                   ₹
@@ -268,6 +334,75 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
               </div>
             </div>
           </div>
+
+          {/* Tax (GST) & Tip Calculator Helper Drawer */}
+          {showTaxHelper && (
+            <div className="p-3.5 rounded-2xl bg-accent/5 border border-accent/20 space-y-3 animate-in fade-in duration-150">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-accent">Tax (GST) & Tip Calculator</span>
+                <span className="text-[11px] text-muted">Auto-computes final bill total</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div>
+                  <label className="text-[10px] font-bold uppercase text-muted block mb-1">Pre-Tax Subtotal (₹)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={baseAmount}
+                    onChange={(e) => setBaseAmount(e.target.value)}
+                    placeholder="1000"
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-border bg-bg text-xs font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold uppercase text-muted block mb-1">GST Rate</label>
+                  <div className="flex gap-1">
+                    {[0, 5, 12, 18].map((pct) => (
+                      <button
+                        key={pct}
+                        type="button"
+                        onClick={() => setGstPercent(pct)}
+                        className={`flex-1 py-1 rounded text-[11px] font-bold ${
+                          gstPercent === pct ? 'bg-primary text-white' : 'bg-bg border border-border text-muted'
+                        }`}
+                      >
+                        {pct}%
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold uppercase text-muted block mb-1">Tip</label>
+                  <div className="flex gap-1">
+                    {[0, 5, 10].map((pct) => (
+                      <button
+                        key={pct}
+                        type="button"
+                        onClick={() => setTipPercent(pct)}
+                        className={`flex-1 py-1 rounded text-[11px] font-bold ${
+                          tipPercent === pct ? 'bg-primary text-white' : 'bg-bg border border-border text-muted'
+                        }`}
+                      >
+                        {pct}%
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center justify-between pt-2 border-t border-accent/15">
+                <span className="text-xs font-semibold text-text">
+                  Total: ₹{((parseFloat(baseAmount) || 0) * (1 + (gstPercent + tipPercent) / 100)).toFixed(2)}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleApplyTaxAndTip}
+                  className="px-3 py-1 rounded-lg bg-accent text-white text-xs font-bold shadow-sm hover:opacity-90 transition-opacity"
+                >
+                  Apply to Amount
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Category & Date */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -587,33 +722,38 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
             <div>
               <label className="text-xs font-semibold text-text uppercase tracking-wider mb-1 flex items-center gap-1.5 cursor-pointer">
                 <Paperclip className="w-3.5 h-3.5 text-muted" />
-                <span>{t('expense.receipt')}</span>
+                <span>{t('expense.receipt')} (Max 5MB)</span>
               </label>
               <div className="flex items-center gap-2">
                 <label className="px-3 py-1.5 rounded-xl border border-border bg-bg text-muted hover:text-text hover:bg-card text-xs font-medium cursor-pointer transition-colors flex items-center gap-1.5">
                   <Paperclip className="w-3.5 h-3.5" />
-                  <span>{receiptName || 'Choose image file...'}</span>
+                  <span>{receiptName || 'Choose file (JPG, PNG, PDF)...'}</span>
                   <input
                     type="file"
-                    accept="image/*"
-                    onChange={(e) => {
-                      if (e.target.files?.[0]) {
-                        setReceiptName(e.target.files[0].name);
-                      }
-                    }}
+                    accept="image/jpeg,image/png,image/webp,application/pdf"
+                    onChange={handleFileUpload}
                     className="hidden"
                   />
                 </label>
                 {receiptName && (
                   <button
                     type="button"
-                    onClick={() => setReceiptName(null)}
+                    onClick={() => {
+                      setReceiptName(null);
+                      setFileError(null);
+                    }}
                     className="text-xs text-danger hover:underline"
                   >
                     Remove
                   </button>
                 )}
               </div>
+              {fileError && (
+                <p className="mt-1.5 text-xs text-danger font-medium flex items-center gap-1">
+                  <AlertCircle className="w-3.5 h-3.5" />
+                  <span>{fileError}</span>
+                </p>
+              )}
             </div>
           </div>
 

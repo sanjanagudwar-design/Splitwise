@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
@@ -12,6 +12,9 @@ import {
   Smartphone,
   Sparkles,
   Copy,
+  Share2,
+  Info,
+  X,
 } from 'lucide-react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -28,8 +31,24 @@ export const SettleUpPage: React.FC = () => {
   const [selectedGroupId, setSelectedGroupId] = useState<string>('all');
   const [selectedTxForQr, setSelectedTxForQr] = useState<GroupedTransaction | null>(null);
   const [confirmingTx, setConfirmingTx] = useState<GroupedTransaction | null>(null);
+  const [receiptTx, setReceiptTx] = useState<{ tx: GroupedTransaction; receiptId: string; date: string } | null>(null);
+  const [showAlgoModal, setShowAlgoModal] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+
+  // Keyboard accessibility: Escape key listener
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedTxForQr(null);
+        setConfirmingTx(null);
+        setReceiptTx(null);
+        setShowAlgoModal(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   if (!user) {
     navigate('/login');
@@ -78,7 +97,20 @@ export const SettleUpPage: React.FC = () => {
       colors: ['#4F46E5', '#06B6D4', '#16A34A', '#F59E0B'],
     });
 
+    const receiptData = {
+      tx: confirmingTx,
+      receiptId: `EVN-${Date.now().toString().slice(-6)}`,
+      date: new Date().toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    };
+
     setToastMessage(t('settle.successToast'));
+    setReceiptTx(receiptData);
     setConfirmingTx(null);
     setSelectedTxForQr(null);
     setRefreshKey((k) => k + 1);
@@ -153,8 +185,18 @@ export const SettleUpPage: React.FC = () => {
         <div className="p-2 rounded-xl bg-primary/10 text-primary shrink-0 mt-0.5">
           <Sparkles className="w-5 h-5" />
         </div>
-        <div className="text-xs sm:text-sm text-text leading-relaxed">
-          <span className="font-bold block text-primary mb-0.5">Smart Debt Minimization Active</span>
+        <div className="flex-1 text-xs sm:text-sm text-text leading-relaxed">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-1">
+            <span className="font-bold text-primary">Smart Debt Minimization Active</span>
+            <button
+              type="button"
+              onClick={() => setShowAlgoModal(true)}
+              className="text-[11px] font-bold text-primary hover:underline flex items-center gap-1 shrink-0"
+            >
+              <Info className="w-3.5 h-3.5" />
+              <span>How Algorithm Simplifies Debts (Proof & Math)</span>
+            </button>
+          </div>
           Evenly automatically condenses complex circular debts into the minimum possible transactions.
           Scan any recipient's UPI QR code with GPay, PhonePe, or Paytm to settle instantly with zero fees.
         </div>
@@ -367,6 +409,187 @@ export const SettleUpPage: React.FC = () => {
                 Confirm Payment
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Settlement Receipt Modal */}
+      {receiptTx && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="w-full max-w-md bg-card border border-border rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-border">
+              <div className="flex items-center gap-2 text-owed">
+                <CheckCircle className="w-6 h-6" />
+                <span className="font-bold text-base text-text">Settlement Receipt</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReceiptTx(null)}
+                className="p-1 rounded-lg text-muted hover:text-text hover:bg-bg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-bg border border-border space-y-3 font-mono text-xs">
+              <div className="flex justify-between text-muted">
+                <span>Receipt ID:</span>
+                <span className="text-text font-bold">{receiptTx.receiptId}</span>
+              </div>
+              <div className="flex justify-between text-muted">
+                <span>Date & Time:</span>
+                <span className="text-text">{receiptTx.date}</span>
+              </div>
+              <div className="flex justify-between text-muted">
+                <span>Group Circle:</span>
+                <span className="text-text font-semibold">{receiptTx.tx.groupName}</span>
+              </div>
+              <div className="pt-2 border-t border-border flex justify-between items-center text-sm font-bold">
+                <span className="text-muted">Settled Amount:</span>
+                <span className="text-primary text-lg">
+                  {formatCurrency(paiseToRupees(receiptTx.tx.amountPaise))}
+                </span>
+              </div>
+              <div className="pt-2 border-t border-border text-[11px] space-y-1">
+                <div className="flex justify-between">
+                  <span className="text-muted">From (Debtor):</span>
+                  <span className="text-text font-semibold">{receiptTx.tx.fromUserName}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted">To (Creditor):</span>
+                  <span className="text-text font-semibold">{receiptTx.tx.toUserName}</span>
+                </div>
+                {receiptTx.tx.toUserUpi && (
+                  <div className="flex justify-between">
+                    <span className="text-muted">UPI Reference:</span>
+                    <span className="text-accent">{receiptTx.tx.toUserUpi}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  const summary = `🧾 Evenly Settlement Receipt\nID: ${receiptTx.receiptId}\nAmount: ${formatCurrency(paiseToRupees(receiptTx.tx.amountPaise))}\nFrom: ${receiptTx.tx.fromUserName}\nTo: ${receiptTx.tx.toUserName}\nGroup: ${receiptTx.tx.groupName}\nDate: ${receiptTx.date}\nStatus: Settled via Evenly`;
+                  navigator.clipboard.writeText(summary);
+                  setToastMessage('Receipt summary copied to clipboard!');
+                  setTimeout(() => setToastMessage(null), 3000);
+                }}
+                className="py-2.5 px-3 rounded-xl border border-border bg-bg hover:bg-card text-text text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>Copy Receipt</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const summary = `🧾 *Evenly Settlement Receipt*\n*ID*: ${receiptTx.receiptId}\n*Amount*: ${formatCurrency(paiseToRupees(receiptTx.tx.amountPaise))}\n*From*: ${receiptTx.tx.fromUserName}\n*To*: ${receiptTx.tx.toUserName}\n*Group*: ${receiptTx.tx.groupName}\n*Status*: Paid & Settled ✅`;
+                  window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(summary)}`, '_blank');
+                }}
+                className="py-2.5 px-3 rounded-xl bg-emerald-600/10 hover:bg-emerald-600/20 text-emerald-700 dark:text-emerald-400 border border-emerald-600/30 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                <span>Share WhatsApp</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setReceiptTx(null)}
+              className="w-full btn-primary text-xs font-bold !py-2.5 shadow-md"
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Interactive Algorithm Proof & Math Modal */}
+      {showAlgoModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="w-full max-w-xl bg-card border border-border rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-border">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+                  <Sparkles className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-text">Debt Simplification Algorithm</h3>
+                  <p className="text-xs text-muted">Bipartite Greedy Net Balance Minimization</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAlgoModal(false)}
+                className="p-1 rounded-lg text-muted hover:text-text hover:bg-bg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Algorithm Metrics */}
+            <div className="grid grid-cols-3 gap-3 text-center">
+              <div className="p-3 rounded-2xl bg-bg border border-border">
+                <span className="text-[10px] uppercase font-bold text-muted block mb-1">Max Potential Debts</span>
+                <span className="text-lg font-mono font-black text-text">
+                  {targetGroups.reduce((acc, g) => acc + (g.members.length * (g.members.length - 1)) / 2, 0)}
+                </span>
+                <span className="text-[10px] text-muted block">O(V²) pairwise</span>
+              </div>
+              <div className="p-3 rounded-2xl bg-primary/10 border border-primary/20">
+                <span className="text-[10px] uppercase font-bold text-primary block mb-1">Evenly Optimized</span>
+                <span className="text-lg font-mono font-black text-primary">
+                  {transactions.length}
+                </span>
+                <span className="text-[10px] text-primary block">≤ V - 1 edges</span>
+              </div>
+              <div className="p-3 rounded-2xl bg-owed/10 border border-owed/20">
+                <span className="text-[10px] uppercase font-bold text-owed block mb-1">Efficiency Gain</span>
+                <span className="text-lg font-mono font-black text-owed">
+                  {(() => {
+                    const maxDebts = targetGroups.reduce((acc, g) => acc + (g.members.length * (g.members.length - 1)) / 2, 0);
+                    if (maxDebts === 0) return '0%';
+                    const reduction = Math.max(0, Math.round(((maxDebts - transactions.length) / maxDebts) * 100));
+                    return `${reduction}%`;
+                  })()}
+                </span>
+                <span className="text-[10px] text-owed block">Fewer transfers</span>
+              </div>
+            </div>
+
+            {/* Step by Step Mathematical Proof */}
+            <div className="space-y-3 text-xs text-text leading-relaxed">
+              <h4 className="font-bold text-sm text-text">How it Works Under the Hood:</h4>
+              <div className="p-3 rounded-xl bg-bg border border-border space-y-2">
+                <p>
+                  <strong className="text-primary">1. Net Balance Reduction:</strong> For each member <em>i</em>, Evenly computes net balance 
+                  <code className="mx-1 px-1.5 py-0.5 rounded bg-card border border-border text-primary font-mono">B_i = Paid_i - Share_i</code>.
+                  The fundamental conservation invariant holds: <code className="mx-1 px-1.5 py-0.5 rounded bg-card border border-border text-owed font-mono">∑ B_i ≡ 0</code>.
+                </p>
+                <p>
+                  <strong className="text-primary">2. Bipartite Partitioning:</strong> Members are partitioned into <em>Debtors</em> (<em>B_i &lt; 0</em>) and <em>Creditors</em> (<em>B_i &gt; 0</em>). Zero-balance members are omitted.
+                </p>
+                <p>
+                  <strong className="text-primary">3. Greedy Two-Pointer Matching:</strong> Both lists are sorted descending. At each iteration, the maximum debtor pays the maximum creditor:
+                  <code className="mx-1 px-1.5 py-0.5 rounded bg-card border border-border text-accent font-mono">Settle = min(|Debtor|, Creditor)</code>.
+                  At least one member is fully satisfied at every step.
+                </p>
+                <p>
+                  <strong className="text-primary">4. Complexity & Guarantees:</strong> Running time is <code className="mx-1 px-1.5 py-0.5 rounded bg-card border border-border font-mono font-bold">O(V log V)</code> due to sorting. Produces at most <code className="mx-1 px-1.5 py-0.5 rounded bg-card border border-border font-mono font-bold">V - 1</code> total transactions, fully resolving circular debts (e.g. A→B→C→A).
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowAlgoModal(false)}
+              className="w-full btn-primary text-xs font-bold !py-2.5 shadow-md"
+            >
+              Close Explanation
+            </button>
           </div>
         </div>
       )}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { HelpCircle, X, ChevronDown, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -6,6 +6,19 @@ export const HelpDrawer: React.FC<{ onReplayTour?: () => void }> = ({ onReplayTo
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+
+  // Keyboard accessibility: Close on Escape key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsOpen(false);
+      }
+    };
+    if (isOpen) {
+      window.addEventListener('keydown', handleKeyDown);
+    }
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen]);
 
   const faqs = [
     { q: t('help.faq1Q'), a: t('help.faq1A') },

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   X,
@@ -46,6 +46,19 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
   const [editName, setEditName] = useState('');
   const [editUpiId, setEditUpiId] = useState('');
 
+  // Keyboard accessibility: Close on Escape key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    if (isOpen) {
+      window.addEventListener('keydown', handleKeyDown);
+    }
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const existingMemberIds = group.members.map((m) => m.id);
@@ -62,7 +75,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
         upiId: newUpiId.trim() || undefined,
       });
 
-      setSuccessMsg(`Added ${newName.trim()} to ${group.name}!`);
+      setSuccessMsg(t('members.addedSuccess', { name: newName.trim(), group: group.name }));
       setNewName('');
       setNewEmail('');
       setNewUpiId('');
@@ -71,7 +84,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
 
       setTimeout(() => setSuccessMsg(null), 3000);
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to add member');
+      setErrorMsg(err instanceof Error ? err.message : t('members.addFailed'));
     }
   };
 
@@ -82,11 +95,11 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
         email: contact.email,
         upiId: contact.upiId,
       });
-      setSuccessMsg(`Added ${contact.name} to ${group.name}!`);
+      setSuccessMsg(t('members.addedSuccess', { name: contact.name, group: group.name }));
       onGroupUpdated();
       setTimeout(() => setSuccessMsg(null), 3000);
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to add member');
+      setErrorMsg(err instanceof Error ? err.message : t('members.addFailed'));
     }
   };
 
@@ -108,17 +121,17 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
 
   const handleRemoveMember = (member: User) => {
     if (member.id === user?.id) {
-      setErrorMsg('You cannot remove yourself from your own active group.');
+      setErrorMsg(t('members.cannotRemoveSelf'));
       return;
     }
 
-    if (confirm(`Are you sure you want to remove ${member.name} from ${group.name}?`)) {
+    if (confirm(t('members.confirmRemove', { name: member.name, group: group.name }))) {
       const res = api.removeMemberFromGroup(group.id, member.id);
       if (!res.success) {
-        setErrorMsg(res.error || 'Cannot remove member');
+        setErrorMsg(res.error || t('common.error'));
       } else {
         setErrorMsg(null);
-        setSuccessMsg(`Removed ${member.name} from the group.`);
+        setSuccessMsg(t('members.removedSuccess', { name: member.name }));
         onGroupUpdated();
         setTimeout(() => setSuccessMsg(null), 3000);
       }
@@ -135,8 +148,10 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
               <Users className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-text">Group Members</h2>
-              <p className="text-xs text-muted">{group.name} • {group.members.length} members</p>
+              <h2 className="text-lg font-bold text-text">{t('members.title')}</h2>
+              <p className="text-xs text-muted">
+                {group.name} • {t('members.memberCount', { count: group.members.length })}
+              </p>
             </div>
           </div>
           <button
@@ -162,7 +177,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
             }`}
           >
             <UserPlus className="w-4 h-4" />
-            <span>Add New Member</span>
+            <span>{t('members.tabAdd')}</span>
           </button>
           <button
             type="button"
@@ -177,7 +192,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
             }`}
           >
             <Edit2 className="w-4 h-4" />
-            <span>Manage & Edit Members</span>
+            <span>{t('members.tabManage')}</span>
           </button>
         </div>
 
@@ -202,14 +217,14 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
               <div>
                 <label className="block text-xs font-semibold text-text uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
                   <UserIcon className="w-3.5 h-3.5 text-muted" />
-                  <span>Member Full Name *</span>
+                  <span>{t('members.fullName')} *</span>
                 </label>
                 <input
                   type="text"
                   required
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  placeholder="e.g. Ishwari Deshmukh"
+                  placeholder={t('members.fullNamePlaceholder')}
                   className="w-full px-4 py-2.5 rounded-xl border border-border bg-bg text-text text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
                 />
               </div>
@@ -217,14 +232,14 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
               <div>
                 <label className="block text-xs font-semibold text-text uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
                   <Mail className="w-3.5 h-3.5 text-muted" />
-                  <span>Email Address *</span>
+                  <span>{t('members.email')} *</span>
                 </label>
                 <input
                   type="email"
                   required
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
-                  placeholder="ishwari@example.com"
+                  placeholder={t('members.emailPlaceholder')}
                   className="w-full px-4 py-2.5 rounded-xl border border-border bg-bg text-text text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
                 />
               </div>
@@ -232,13 +247,13 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
               <div>
                 <label className="block text-xs font-semibold text-text uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
                   <QrCode className="w-3.5 h-3.5 text-accent" />
-                  <span>UPI ID (Optional for Direct Settle-Up)</span>
+                  <span>{t('members.upiId')}</span>
                 </label>
                 <input
                   type="text"
                   value={newUpiId}
                   onChange={(e) => setNewUpiId(e.target.value)}
-                  placeholder="e.g. ishwari@okaxis"
+                  placeholder={t('members.upiIdPlaceholder')}
                   className="w-full px-4 py-2.5 rounded-xl border border-border bg-bg text-text text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/40"
                 />
               </div>
@@ -248,7 +263,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                 className="w-full btn-primary text-xs font-bold !py-3 shadow-md flex items-center justify-center gap-2"
               >
                 <UserPlus className="w-4 h-4" />
-                <span>Add Member to Group</span>
+                <span>{t('members.addButton')}</span>
               </button>
             </form>
 
@@ -256,7 +271,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
             {availableUsers.length > 0 && (
               <div className="pt-4 border-t border-border">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-muted block mb-2.5">
-                  Or Quick-Add from your circle:
+                  {t('members.quickAdd')}
                 </span>
                 <div className="flex flex-wrap gap-2">
                   {availableUsers.map((contact) => (
@@ -284,7 +299,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
         {activeTab === 'manage' && (
           <div className="space-y-3">
             <p className="text-xs text-muted">
-              Edit contact details or remove members from this group:
+              {t('members.manageSubtitle')}
             </p>
 
             <div className="divide-y divide-border">
@@ -301,14 +316,14 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                           value={editName}
                           onChange={(e) => setEditName(e.target.value)}
                           className="w-full px-3 py-1.5 rounded-lg border border-border bg-bg text-xs font-semibold"
-                          placeholder="Member Name"
+                          placeholder={t('members.fullName')}
                         />
                         <input
                           type="text"
                           value={editUpiId}
                           onChange={(e) => setEditUpiId(e.target.value)}
                           className="w-full px-3 py-1.5 rounded-lg border border-border bg-bg text-xs font-mono"
-                          placeholder="UPI ID"
+                          placeholder={t('members.upiIdPlaceholder')}
                         />
                         <div className="flex items-center gap-2 pt-1">
                           <button
@@ -316,14 +331,14 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                             onClick={() => saveMemberEdit(member.id)}
                             className="px-3 py-1 rounded-md bg-primary text-white text-[11px] font-bold"
                           >
-                            Save
+                            {t('members.save')}
                           </button>
                           <button
                             type="button"
                             onClick={() => setEditingMemberId(null)}
                             className="px-3 py-1 rounded-md text-muted hover:bg-bg text-[11px]"
                           >
-                            Cancel
+                            {t('members.cancel')}
                           </button>
                         </div>
                       </div>
@@ -340,7 +355,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                               {member.name} {isCurrentUser && `(${t('common.you')})`}
                             </p>
                             <p className="text-[11px] text-muted font-mono truncate">
-                              {member.upiId || 'No UPI ID'}
+                              {member.upiId || t('members.noUpi')}
                             </p>
                           </div>
                         </div>
@@ -350,7 +365,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                             type="button"
                             onClick={() => startEditing(member)}
                             className="p-1.5 rounded-lg text-muted hover:text-text hover:bg-bg transition-colors"
-                            title="Edit details"
+                            title={t('members.editDetails')}
                           >
                             <Edit2 className="w-4 h-4" />
                           </button>
@@ -360,7 +375,7 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
                               type="button"
                               onClick={() => handleRemoveMember(member)}
                               className="p-1.5 rounded-lg text-muted hover:text-danger hover:bg-danger/10 transition-colors"
-                              title="Remove from group"
+                              title={t('members.removeFromGroup')}
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>

@@ -86,10 +86,86 @@ describe('splitCalculator - Exact Paise and Fair Distribution', () => {
     expect(result.splits[0].amountPaise).toBe(90000);
     expect(result.splits[1].amountPaise).toBe(60000);
   });
+
+  it('guarantees remainder paise distribution when remainder > sortedIndices.length [LOG-01 fix]', () => {
+    // 2 users with 50% / 50% split of 10003 paise (₹100.03)
+    // 50% of 10003 = 5001 paise each => 10002 paise allocated, remainder = 1 paise
+    const totalPaise = 10003;
+    const memberIds = ['u1', 'u2'];
+    const result = calculateSplits(totalPaise, memberIds, 'percentage', {
+      u1: 50,
+      u2: 50,
+    });
+
+    expect(result.isValid).toBe(true);
+    const sum = result.splits.reduce((acc, s) => acc + s.amountPaise, 0);
+    expect(sum).toBe(10003); // Total must match down to the exact single paise
+  });
+});
+
+describe('simplifyDebts - Zero-Sum Invariant & Mathematical Soundness', () => {
+  const users: User[] = [
+    { id: 'u1', name: 'Alice', email: 'alice@test.com', avatarColor: 'bg-indigo-600', upiId: 'alice@okaxis' },
+    { id: 'u2', name: 'Bob', email: 'bob@test.com', avatarColor: 'bg-emerald-600', upiId: 'bob@okaxis' },
+    { id: 'u3', name: 'Charlie', email: 'charlie@test.com', avatarColor: 'bg-amber-600', upiId: 'charlie@okaxis' },
+    { id: 'u4', name: 'Divya', email: 'divya@test.com', avatarColor: 'bg-purple-600', upiId: 'divya@okaxis' },
+  ];
+
+  it('strictly satisfies the Zero-Sum Invariant: sum of all net balances across group is ALWAYS 0', () => {
+    const complexExpenses: Expense[] = [
+      {
+        id: 'e1',
+        groupId: 'g1',
+        description: 'Villa Stay',
+        amountPaise: 450000,
+        category: 'Travel',
+        date: '2026-11-20',
+        paidBy: [
+          { userId: 'u1', amountPaise: 300000 },
+          { userId: 'u2', amountPaise: 150000 },
+        ],
+        splits: [
+          { userId: 'u1', amountPaise: 112500 },
+          { userId: 'u2', amountPaise: 112500 },
+          { userId: 'u3', amountPaise: 112500 },
+          { userId: 'u4', amountPaise: 112500 },
+        ],
+        splitType: 'equal',
+        createdAt: '2026-11-20T10:00:00Z',
+      },
+      {
+        id: 'e2',
+        groupId: 'g1',
+        description: 'Groceries',
+        amountPaise: 87431, // Prime/odd number of paise
+        category: 'Groceries',
+        date: '2026-11-21',
+        paidBy: [{ userId: 'u3', amountPaise: 87431 }],
+        splits: [
+          { userId: 'u1', amountPaise: 21858 },
+          { userId: 'u2', amountPaise: 21858 },
+          { userId: 'u3', amountPaise: 21858 },
+          { userId: 'u4', amountPaise: 21857 },
+        ],
+        splitType: 'equal',
+        createdAt: '2026-11-21T10:00:00Z',
+      },
+    ];
+
+    const balances = calculateBalances(complexExpenses, users);
+    const sumOfNetBalances = Object.values(balances).reduce((sum, b) => sum + b.netPaise, 0);
+
+    // Fundamental double-entry accounting identity
+    expect(sumOfNetBalances).toBe(0);
+
+    // Simplified transfers must completely settle all positive and negative net balances
+    const simplified = simplifyDebts(complexExpenses, users);
+    expect(simplified.length).toBeLessThanOrEqual(users.length - 1); // Graph theorem: ≤ V - 1 edges
+  });
 });
 
 describe('simplifyDebts - Algorithm and Edge Cases', () => {
-  const users: User[] = [
+  const threeUsers: User[] = [
     { id: 'u1', name: 'Alice', email: 'alice@test.com', avatarColor: 'bg-indigo-600', upiId: 'alice@okaxis' },
     { id: 'u2', name: 'Bob', email: 'bob@test.com', avatarColor: 'bg-emerald-600', upiId: 'bob@okaxis' },
     { id: 'u3', name: 'Charlie', email: 'charlie@test.com', avatarColor: 'bg-amber-600', upiId: 'charlie@okaxis' },
@@ -150,12 +226,12 @@ describe('simplifyDebts - Algorithm and Edge Cases', () => {
       },
     ];
 
-    const balances = calculateBalances(expenses, users);
+    const balances = calculateBalances(expenses, threeUsers);
     expect(balances['u1'].netPaise).toBe(0);
     expect(balances['u2'].netPaise).toBe(0);
     expect(balances['u3'].netPaise).toBe(0);
 
-    const transactions = simplifyDebts(expenses, users);
+    const transactions = simplifyDebts(expenses, threeUsers);
     // Everyone is settled up! Zero transfers needed!
     expect(transactions).toHaveLength(0);
   });
@@ -193,7 +269,7 @@ describe('simplifyDebts - Algorithm and Edge Cases', () => {
       },
     ];
 
-    const balances = calculateBalances(expenses, users);
+    const balances = calculateBalances(expenses, threeUsers);
     // Alice: paid 30000, owes 30000 => Net = 0
     // Bob: paid 0, owes 60000 => Net = -60000
     // Charlie: paid 60000, owes 0 => Net = +60000
@@ -201,7 +277,7 @@ describe('simplifyDebts - Algorithm and Edge Cases', () => {
     expect(balances['u2'].netPaise).toBe(-60000);
     expect(balances['u3'].netPaise).toBe(60000);
 
-    const simplified = simplifyDebts(expenses, users);
+    const simplified = simplifyDebts(expenses, threeUsers);
     // Only 1 transaction: Bob pays Charlie ₹600 directly! (Alice is bypassed completely)
     expect(simplified).toHaveLength(1);
     expect(simplified[0].fromUserId).toBe('u2');

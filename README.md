@@ -11,17 +11,26 @@ The modern, ultra-responsive expense splitting web application designed specific
   - Full native translations for **English**, **मराठी (Marathi)**, and **हिन्दी (Hindi)** with zero hard-coded strings.
   - Formatted using `Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })`.
   - Guaranteed exact integer paise arithmetic (`amountPaise`) with fair remainder distribution down to the single paise.
-- **⚡ Instant 1-Tap UPI Settle Up**:
+- **⚡ Instant 1-Tap UPI Settle Up & Settlement Receipts**:
   - Dynamic UPI QR codes generated with `qrcode.react` (sitting cleanly on white backgrounds).
   - UPI deep links compatible with **Google Pay**, **PhonePe**, **Paytm**, and **BHIM** (`upi://pay?pa=...&pn=...&am=...&cu=INR`).
+  - 1-Click WhatsApp payment reminders & settlement receipt generation with formatted copyable proof.
   - Confetti celebration upon recording settlements!
-- **🧮 Smart Debt Simplification Algorithm**:
-  - Minimizes group transaction counts using greedy max-heap matching between net creditors and net debtors.
-  - Transforms messy circular debts (e.g. 10 inter-member transfers) into 2 or 3 direct payments.
+- **🧮 Smart Debt Simplification Algorithm & Invariant Proof**:
+  - Minimizes group transaction counts using greedy bipartite matching between net creditors and net debtors.
+  - Interactive Invariant Proof modal explaining $O(V \log V)$ planar balance minimization and cycle elimination.
+- **💸 Indian Dining Tax & Tip Calculator**:
+  - Pre-tax subtotal calculator with preset GST rates (+5%, +12%, +18%) and Tip options directly inside the Add Expense modal.
+- **📜 Complete Activity & History Ledger**:
+  - Full audit trail of expenses and settlements across all circles with live search, category filters, and CSV export.
 - **🎨 "Indigo Pro" Semantic Design System**:
   - Light, Dark, and System default theme modes with persistent local storage and anti-flash scripts.
   - Strict semantic tokens: **Green (`--owed`)** always means *you are owed*, **Orange (`--owe`)** always means *you owe*.
+  - Route-level code splitting with `React.lazy()` and smooth Suspense fallbacks.
   - Rounded-2xl cards, soft shadows, and responsive mobile-first UI down to 360px.
+- **🔒 Enterprise Architecture & Documentation**:
+  - Full Spring Boot 3.3 / Java 17 enterprise backend specification and PostgreSQL DDL in [docs/backend-architecture.md](docs/backend-architecture.md).
+  - Complete OpenAPI 3.0 REST contract in [docs/openapi.yaml](docs/openapi.yaml).
 - **🪄 Natural Language Smart Expense Parser**:
   - Quick natural prompt entry (e.g. *"Dinner 1200 split with Ishwari and Soham"*).
   - Live split preview for Equal, Exact amounts, Percentages, and Shares with instant mismatch alerts.
