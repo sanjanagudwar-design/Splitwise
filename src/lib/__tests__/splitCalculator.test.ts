@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { calculateSplits } from '../splitCalculator';
+import { simplifyDebts, calculateBalances } from '../balanceUtils';
+import { type Expense, type User } from '../../api/mockData';
 
 describe('splitCalculator - Exact Paise and Fair Distribution', () => {
   it('splits ₹100.00 (10000 paise) equally among 3 users with exact paise conservation', () => {
@@ -29,8 +31,6 @@ describe('splitCalculator - Exact Paise and Fair Distribution', () => {
     const sum = result.splits.reduce((acc, s) => acc + s.amountPaise, 0);
     expect(sum).toBe(50000);
 
-    // 50000 / 7 = 7142 remainder 6
-    // First 6 members get 7143, 7th gets 7142
     expect(result.splits[0].amountPaise).toBe(7143);
     expect(result.splits[5].amountPaise).toBe(7143);
     expect(result.splits[6].amountPaise).toBe(7142);
@@ -85,5 +85,127 @@ describe('splitCalculator - Exact Paise and Fair Distribution', () => {
     expect(result.isValid).toBe(true);
     expect(result.splits[0].amountPaise).toBe(90000);
     expect(result.splits[1].amountPaise).toBe(60000);
+  });
+});
+
+describe('simplifyDebts - Algorithm and Edge Cases', () => {
+  const users: User[] = [
+    { id: 'u1', name: 'Alice', email: 'alice@test.com', avatarColor: 'bg-indigo-600', upiId: 'alice@okaxis' },
+    { id: 'u2', name: 'Bob', email: 'bob@test.com', avatarColor: 'bg-emerald-600', upiId: 'bob@okaxis' },
+    { id: 'u3', name: 'Charlie', email: 'charlie@test.com', avatarColor: 'bg-amber-600', upiId: 'charlie@okaxis' },
+  ];
+
+  it('resolves circular debt (A owes B, B owes C, C owes A) with 0 transactions when balanced', () => {
+    // Alice paid ₹300 split equally among A, B, C (B owes 100, C owes 100 to A)
+    // Bob paid ₹300 split equally among A, B, C (A owes 100, C owes 100 to B)
+    // Charlie paid ₹300 split equally among A, B, C (A owes 100, B owes 100 to C)
+    const expenses: Expense[] = [
+      {
+        id: 'e1',
+        groupId: 'g1',
+        description: 'Dinner by Alice',
+        amountPaise: 30000,
+        category: 'Food',
+        date: '2026-11-20',
+        paidBy: [{ userId: 'u1', amountPaise: 30000 }],
+        splits: [
+          { userId: 'u1', amountPaise: 10000 },
+          { userId: 'u2', amountPaise: 10000 },
+          { userId: 'u3', amountPaise: 10000 },
+        ],
+        splitType: 'equal',
+        createdAt: '2026-11-20T10:00:00Z',
+      },
+      {
+        id: 'e2',
+        groupId: 'g1',
+        description: 'Lunch by Bob',
+        amountPaise: 30000,
+        category: 'Food',
+        date: '2026-11-21',
+        paidBy: [{ userId: 'u2', amountPaise: 30000 }],
+        splits: [
+          { userId: 'u1', amountPaise: 10000 },
+          { userId: 'u2', amountPaise: 10000 },
+          { userId: 'u3', amountPaise: 10000 },
+        ],
+        splitType: 'equal',
+        createdAt: '2026-11-21T10:00:00Z',
+      },
+      {
+        id: 'e3',
+        groupId: 'g1',
+        description: 'Cab by Charlie',
+        amountPaise: 30000,
+        category: 'Transport',
+        date: '2026-11-22',
+        paidBy: [{ userId: 'u3', amountPaise: 30000 }],
+        splits: [
+          { userId: 'u1', amountPaise: 10000 },
+          { userId: 'u2', amountPaise: 10000 },
+          { userId: 'u3', amountPaise: 10000 },
+        ],
+        splitType: 'equal',
+        createdAt: '2026-11-22T10:00:00Z',
+      },
+    ];
+
+    const balances = calculateBalances(expenses, users);
+    expect(balances['u1'].netPaise).toBe(0);
+    expect(balances['u2'].netPaise).toBe(0);
+    expect(balances['u3'].netPaise).toBe(0);
+
+    const transactions = simplifyDebts(expenses, users);
+    // Everyone is settled up! Zero transfers needed!
+    expect(transactions).toHaveLength(0);
+  });
+
+  it('reduces chain debt A -> B -> C into a single direct payment A -> C', () => {
+    // Charlie paid ₹600 for Alice and Bob (each ₹300)
+    // Alice paid ₹300 for Bob
+    const expenses: Expense[] = [
+      {
+        id: 'e1',
+        groupId: 'g1',
+        description: 'Charlie paid for Alice and Bob',
+        amountPaise: 60000,
+        category: 'General',
+        date: '2026-11-20',
+        paidBy: [{ userId: 'u3', amountPaise: 60000 }],
+        splits: [
+          { userId: 'u1', amountPaise: 30000 },
+          { userId: 'u2', amountPaise: 30000 },
+        ],
+        splitType: 'exact',
+        createdAt: '2026-11-20T10:00:00Z',
+      },
+      {
+        id: 'e2',
+        groupId: 'g1',
+        description: 'Alice paid for Bob',
+        amountPaise: 30000,
+        category: 'General',
+        date: '2026-11-21',
+        paidBy: [{ userId: 'u1', amountPaise: 30000 }],
+        splits: [{ userId: 'u2', amountPaise: 30000 }],
+        splitType: 'exact',
+        createdAt: '2026-11-21T10:00:00Z',
+      },
+    ];
+
+    const balances = calculateBalances(expenses, users);
+    // Alice: paid 30000, owes 30000 => Net = 0
+    // Bob: paid 0, owes 60000 => Net = -60000
+    // Charlie: paid 60000, owes 0 => Net = +60000
+    expect(balances['u1'].netPaise).toBe(0);
+    expect(balances['u2'].netPaise).toBe(-60000);
+    expect(balances['u3'].netPaise).toBe(60000);
+
+    const simplified = simplifyDebts(expenses, users);
+    // Only 1 transaction: Bob pays Charlie ₹600 directly! (Alice is bypassed completely)
+    expect(simplified).toHaveLength(1);
+    expect(simplified[0].fromUserId).toBe('u2');
+    expect(simplified[0].toUserId).toBe('u3');
+    expect(simplified[0].amountPaise).toBe(60000);
   });
 });

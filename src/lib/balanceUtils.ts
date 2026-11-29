@@ -89,6 +89,7 @@ export function getUserOverallBalance(userId: string, expenses: Expense[], group
 /**
  * Debt Simplification Algorithm (Minimizes transactions).
  * Greedily matches maximum debtor with maximum creditor using two heaps/sorted lists.
+ * Protected against infinite loops and floating point rounding drift.
  */
 export function simplifyDebts(expenses: Expense[], members: User[]): SimplifiedTransaction[] {
   const balances = calculateBalances(expenses, members);
@@ -98,29 +99,33 @@ export function simplifyDebts(expenses: Expense[], members: User[]): SimplifiedT
   const creditors: { userId: string; amountPaise: number }[] = [];
 
   Object.values(balances).forEach((b) => {
-    if (b.netPaise < -50) {
+    const net = Math.round(b.netPaise);
+    if (net < -50) {
       // owes more than 50 paise
-      debtors.push({ userId: b.userId, amountPaise: Math.abs(b.netPaise) });
-    } else if (b.netPaise > 50) {
+      debtors.push({ userId: b.userId, amountPaise: Math.abs(net) });
+    } else if (net > 50) {
       // is owed more than 50 paise
-      creditors.push({ userId: b.userId, amountPaise: b.netPaise });
+      creditors.push({ userId: b.userId, amountPaise: net });
     }
   });
 
-  // Sort descending
+  // Sort descending by amount
   debtors.sort((a, b) => b.amountPaise - a.amountPaise);
   creditors.sort((a, b) => b.amountPaise - a.amountPaise);
 
   const transactions: SimplifiedTransaction[] = [];
   let dIdx = 0;
   let cIdx = 0;
+  const maxIterations = (debtors.length + creditors.length) * 3 + 10;
+  let iterations = 0;
 
-  while (dIdx < debtors.length && cIdx < creditors.length) {
+  while (dIdx < debtors.length && cIdx < creditors.length && iterations < maxIterations) {
+    iterations++;
     const debtor = debtors[dIdx];
     const creditor = creditors[cIdx];
 
     const settlePaise = Math.min(debtor.amountPaise, creditor.amountPaise);
-    if (settlePaise > 0) {
+    if (settlePaise >= 1) {
       const fromUser = userMap.get(debtor.userId);
       const toUser = userMap.get(creditor.userId);
 
@@ -130,15 +135,15 @@ export function simplifyDebts(expenses: Expense[], members: User[]): SimplifiedT
         toUserId: creditor.userId,
         toUserName: toUser?.name || 'Unknown',
         toUserUpi: toUser?.upiId,
-        amountPaise: settlePaise,
+        amountPaise: Math.round(settlePaise),
       });
 
-      debtor.amountPaise -= settlePaise;
-      creditor.amountPaise -= settlePaise;
+      debtor.amountPaise = Math.round(debtor.amountPaise - settlePaise);
+      creditor.amountPaise = Math.round(creditor.amountPaise - settlePaise);
     }
 
-    if (debtor.amountPaise === 0) dIdx++;
-    if (creditor.amountPaise === 0) cIdx++;
+    if (debtor.amountPaise <= 0) dIdx++;
+    if (creditor.amountPaise <= 0) cIdx++;
   }
 
   return transactions;

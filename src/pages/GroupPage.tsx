@@ -70,8 +70,7 @@ export const GroupPage: React.FC = () => {
   const handleDeleteExpense = (expenseId: string) => {
     if (confirm(t('expense.deleteConfirm'))) {
       api.deleteExpense(expenseId);
-      // Trigger re-render by navigating or updating state
-      navigate(`/group/${group.id}`);
+      setRefreshKey((k) => k + 1);
     }
   };
 

@@ -17,6 +17,15 @@ const STORAGE_KEYS = {
   ACTIVITIES: 'evenly_activities',
 };
 
+function safeGet<T>(key: string, fallback: T): T {
+  try {
+    const item = localStorage.getItem(key);
+    return item ? JSON.parse(item) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 // Initialize localStorage with demo data if not already set
 function initializeStorage() {
   if (!localStorage.getItem(STORAGE_KEYS.USER)) {
@@ -38,8 +47,7 @@ initializeStorage();
 export const api = {
   getCurrentUser: (): User => {
     initializeStorage();
-    const stored = localStorage.getItem(STORAGE_KEYS.USER);
-    return stored ? JSON.parse(stored) : CURRENT_USER;
+    return safeGet<User>(STORAGE_KEYS.USER, CURRENT_USER);
   },
 
   updateCurrentUser: (updates: Partial<User>): User => {
@@ -55,8 +63,7 @@ export const api = {
 
   getGroups: (): Group[] => {
     initializeStorage();
-    const stored = localStorage.getItem(STORAGE_KEYS.GROUPS);
-    return stored ? JSON.parse(stored) : DEMO_GROUPS;
+    return safeGet<Group[]>(STORAGE_KEYS.GROUPS, DEMO_GROUPS);
   },
 
   getGroupById: (id: string): Group | undefined => {

@@ -62,6 +62,16 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
 
   const totalPaise = rupeesToPaise(parseFloat(amountRupees) || 0);
 
+  // Validate multiple payers sum
+  const totalPaidByPayersPaise = isMultiplePayers
+    ? group.members.reduce(
+        (sum, m) => sum + rupeesToPaise(customPayerAmounts[m.id] || 0),
+        0
+      )
+    : totalPaise;
+  const isPayerMismatch = isMultiplePayers && totalPaise > 0 && totalPaidByPayersPaise !== totalPaise;
+  const payerDifferencePaise = totalPaise - totalPaidByPayersPaise;
+
   // Calculate live split preview
   const splitResult = calculateSplits(
     totalPaise,
@@ -129,7 +139,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!description.trim() || totalPaise <= 0 || !splitResult.isValid) return;
+    if (!description.trim() || totalPaise <= 0 || !splitResult.isValid || isPayerMismatch) return;
 
     // Prepare paidBy
     let paidBy: { userId: string; amountPaise: number }[] = [];
@@ -361,6 +371,17 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
                     </div>
                   ))}
                 </div>
+
+                {isPayerMismatch && (
+                  <div className="mt-2 p-2 rounded-xl bg-danger/10 border border-danger/20 text-danger text-xs font-semibold flex items-center gap-1.5">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>
+                      {payerDifferencePaise > 0
+                        ? `Payer mismatch: ₹${(payerDifferencePaise / 100).toFixed(2)} remaining to be assigned to payers.`
+                        : `Payer mismatch: Total paid exceeds bill by ₹${(Math.abs(payerDifferencePaise) / 100).toFixed(2)}.`}
+                    </span>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -607,7 +628,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
             </button>
             <button
               type="submit"
-              disabled={!splitResult.isValid || totalPaise <= 0 || !description.trim()}
+              disabled={!splitResult.isValid || totalPaise <= 0 || !description.trim() || isPayerMismatch}
               className="btn-primary text-xs font-bold !py-2.5 !px-5 shadow-md"
             >
               {t('expense.saveExpense')}

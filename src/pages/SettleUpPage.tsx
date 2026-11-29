@@ -28,6 +28,7 @@ export const SettleUpPage: React.FC = () => {
   const [selectedTxForQr, setSelectedTxForQr] = useState<GroupedTransaction | null>(null);
   const [confirmingTx, setConfirmingTx] = useState<GroupedTransaction | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   if (!user) {
     navigate('/login');
@@ -79,6 +80,7 @@ export const SettleUpPage: React.FC = () => {
     setToastMessage(t('settle.successToast'));
     setConfirmingTx(null);
     setSelectedTxForQr(null);
+    setRefreshKey((k) => k + 1);
 
     setTimeout(() => {
       setToastMessage(null);
@@ -92,7 +94,7 @@ export const SettleUpPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
+    <div key={refreshKey} className="space-y-6 animate-in fade-in duration-200">
       {/* Toast Alert */}
       {toastMessage && (
         <div className="p-4 rounded-2xl bg-owed/15 border border-owed/30 text-owed font-bold text-sm flex items-center gap-2 shadow-lg animate-in slide-in-from-top-4 duration-200">
