@@ -97,6 +97,11 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
+                <Link to="/history" className="hover:text-primary transition-colors">
+                  Activity & History Ledger
+                </Link>
+              </li>
+              <li>
                 <Link to="/insights" className="hover:text-primary transition-colors">
                   Spending Analytics
                 </Link>

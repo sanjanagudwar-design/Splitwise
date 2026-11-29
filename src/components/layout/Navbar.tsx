@@ -6,6 +6,7 @@ import {
   Users,
   PieChart,
   ArrowRightLeft,
+  History,
   Menu,
   X,
   LogOut,
@@ -28,6 +29,7 @@ export const Navbar: React.FC = () => {
     { to: '/dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
     { to: '/groups', label: t('nav.groups'), icon: Users },
     { to: '/settle-up', label: t('nav.settleUp'), icon: ArrowRightLeft },
+    { to: '/history', label: t('nav.history'), icon: History },
     { to: '/insights', label: t('nav.insights'), icon: PieChart },
   ];
 

@@ -7,6 +7,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { GroupsListPage } from './pages/GroupsListPage';
 import { GroupPage } from './pages/GroupPage';
 import { SettleUpPage } from './pages/SettleUpPage';
+import { HistoryPage } from './pages/HistoryPage';
 import { InsightsPage } from './pages/InsightsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { useAuth } from './context/AuthContext';
@@ -77,6 +78,16 @@ function App() {
           <ProtectedRoute>
             <Layout>
               <SettleUpPage />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/history"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <HistoryPage />
             </Layout>
           </ProtectedRoute>
         }
