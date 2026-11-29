@@ -133,17 +133,17 @@ export const LandingPage: React.FC = () => {
       </div>
 
       {/* TRI-LINGUAL CTA */}
-      <div className="p-8 sm:p-12 rounded-3xl bg-gradient-to-r from-primary to-indigo-900 text-white text-center space-y-4 max-w-4xl mx-auto shadow-xl">
+      <div className="p-8 sm:p-12 rounded-3xl bg-gradient-to-r from-[#127475] via-[#0E9594] to-[#562C2C] text-white text-center space-y-4 max-w-4xl mx-auto shadow-xl">
         <h2 className="text-2xl sm:text-3xl font-black">
           खर्च वाटा. समतोल राहा. • Split expenses. Stay even.
         </h2>
-        <p className="text-sm sm:text-base text-indigo-100/90 max-w-xl mx-auto">
+        <p className="text-sm sm:text-base text-[#F5DFBB] max-w-xl mx-auto">
           Start splitting expenses with friends, roommates, and family across English, मराठी, and हिन्दी.
         </p>
         <div className="pt-2">
           <button
             onClick={handleDemoClick}
-            className="py-3 px-8 rounded-xl bg-white text-primary font-bold text-sm shadow-lg hover:bg-slate-100 transition-all hover:scale-105"
+            className="py-3 px-8 rounded-xl bg-white text-[#127475] font-bold text-sm shadow-lg hover:bg-slate-100 transition-all hover:scale-105"
           >
             Launch Demo Dashboard Now
           </button>

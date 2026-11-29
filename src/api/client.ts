@@ -87,6 +87,97 @@ export const api = {
     return newGroup;
   },
 
+  addMemberToGroup: (
+    groupId: string,
+    memberData: { name: string; email: string; upiId?: string; phone?: string }
+  ): Group => {
+    const groups = api.getGroups();
+    const group = groups.find((g) => g.id === groupId);
+    if (!group) throw new Error('Group not found');
+
+    const colors = [
+      'bg-indigo-600',
+      'bg-emerald-600',
+      'bg-amber-600',
+      'bg-purple-600',
+      'bg-rose-600',
+      'bg-cyan-600',
+      'bg-blue-600',
+      'bg-teal-600',
+      'bg-[#127475]',
+      'bg-[#F2542D]',
+    ];
+    const randomColor = colors[Math.floor(Math.random() * colors.length)];
+
+    const newMember: User = {
+      id: `u_${Date.now()}`,
+      name: memberData.name.trim(),
+      email: memberData.email.trim(),
+      upiId: memberData.upiId?.trim() || `${memberData.name.toLowerCase().replace(/\s+/g, '')}@okaxis`,
+      phone: memberData.phone?.trim(),
+      avatarColor: randomColor,
+    };
+
+    group.members.push(newMember);
+    localStorage.setItem(STORAGE_KEYS.GROUPS, JSON.stringify(groups));
+
+    api.addActivity({
+      type: 'expense_added',
+      description: `${newMember.name} joined ${group.name}`,
+      amountPaise: 0,
+      groupId: group.id,
+      groupName: group.name,
+      userName: newMember.name,
+    });
+
+    return group;
+  },
+
+  updateGroupMember: (
+    groupId: string,
+    memberId: string,
+    updates: Partial<User>
+  ): Group => {
+    const groups = api.getGroups();
+    const group = groups.find((g) => g.id === groupId);
+    if (!group) throw new Error('Group not found');
+
+    const memberIdx = group.members.findIndex((m) => m.id === memberId);
+    if (memberIdx === -1) throw new Error('Member not found');
+
+    group.members[memberIdx] = { ...group.members[memberIdx], ...updates };
+    localStorage.setItem(STORAGE_KEYS.GROUPS, JSON.stringify(groups));
+    return group;
+  },
+
+  removeMemberFromGroup: (
+    groupId: string,
+    memberId: string
+  ): { success: boolean; error?: string } => {
+    const groups = api.getGroups();
+    const group = groups.find((g) => g.id === groupId);
+    if (!group) return { success: false, error: 'Group not found' };
+
+    // Check if member is involved in unpaid group expenses
+    const expenses = api.getExpenses(groupId);
+    const hasUnsettled = expenses.some(
+      (e) =>
+        e.paidBy.some((p) => p.userId === memberId) ||
+        e.splits.some((s) => s.userId === memberId)
+    );
+
+    if (hasUnsettled) {
+      return {
+        success: false,
+        error: 'Cannot remove member with recorded group expenses or active balances. Please settle their dues first.',
+      };
+    }
+
+    group.members = group.members.filter((m) => m.id !== memberId);
+    localStorage.setItem(STORAGE_KEYS.GROUPS, JSON.stringify(groups));
+    return { success: true };
+  },
+
   getExpenses: (groupId?: string): Expense[] => {
     initializeStorage();
     const stored = localStorage.getItem(STORAGE_KEYS.EXPENSES);

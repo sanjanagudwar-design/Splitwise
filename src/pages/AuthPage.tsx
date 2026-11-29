@@ -138,24 +138,18 @@ export const AuthPage: React.FC = () => {
   return (
     <div className="min-h-screen w-full flex bg-bg text-text">
       {/* LEFT PANEL (Desktop): Gradient, Tagline, Benefits & Animated Balances */}
-      <div className="hidden lg:flex lg:w-1/2 relative bg-gradient-to-br from-indigo-800 via-indigo-900 to-slate-950 text-white p-12 flex-col justify-between overflow-hidden">
+      <div className="hidden lg:flex lg:w-1/2 relative bg-gradient-to-br from-[#127475] via-[#0e6f70] to-[#562C2C] text-white p-12 flex-col justify-between overflow-hidden">
         {/* Background Decorative Blur circles */}
-        <div className="absolute -top-24 -left-24 w-96 h-96 bg-primary/30 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-accent/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -top-24 -left-24 w-96 h-96 bg-[#0E9594]/30 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-[#F2542D]/20 rounded-full blur-3xl pointer-events-none" />
 
         {/* Brand header */}
         <div className="relative z-10">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 bg-white text-primary rounded-2xl flex flex-col items-center justify-center gap-1 shadow-lg">
-              <span className="w-5 h-1 bg-primary rounded-full" />
-              <span className="w-5 h-1 bg-primary rounded-full" />
-            </div>
-            <span className="text-2xl font-black tracking-tight">{t('brand.name')}</span>
-          </div>
-          <p className="mt-4 text-xl font-medium text-indigo-100 max-w-md">
+          <Logo size="lg" showText={true} />
+          <p className="mt-4 text-xl font-medium text-emerald-50 max-w-md">
             {t('brand.tagline')}
           </p>
-          <p className="mt-2 text-sm text-indigo-200/80 max-w-sm">
+          <p className="mt-2 text-sm text-[#F5DFBB]/90 max-w-sm">
             {t('brand.shortDesc')}
           </p>
         </div>

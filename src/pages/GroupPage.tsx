@@ -20,7 +20,9 @@ import { useAuth } from '../context/AuthContext';
 import { calculateBalances } from '../lib/balanceUtils';
 import { formatCurrency, paiseToRupees } from '../lib/formatters';
 import { AddExpenseModal } from '../components/expense/AddExpenseModal';
+import { ManageMembersModal } from '../components/group/ManageMembersModal';
 import { type Expense, type User } from '../api/mockData';
+import { UserPlus } from 'lucide-react';
 
 export const GroupPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -30,7 +32,9 @@ export const GroupPage: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<'expenses' | 'balances' | 'members' | 'insights'>('expenses');
   const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
+  const [isManageMembersOpen, setIsManageMembersOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   if (!user) {
     navigate('/login');
@@ -72,7 +76,7 @@ export const GroupPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
+    <div key={refreshKey} className="space-y-6 animate-in fade-in duration-200">
       {/* Back button & Actions */}
       <div className="flex items-center justify-between">
         <Link
@@ -83,7 +87,15 @@ export const GroupPage: React.FC = () => {
           <span>{t('common.back')}</span>
         </Link>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => setIsManageMembersOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-card text-text hover:bg-bg text-xs font-semibold shadow-sm transition-colors"
+          >
+            <UserPlus className="w-3.5 h-3.5 text-primary" />
+            <span>Manage Members</span>
+          </button>
+
           <button
             onClick={handleCopyInvite}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-card text-text hover:bg-bg text-xs font-semibold shadow-sm transition-colors"
@@ -371,25 +383,39 @@ export const GroupPage: React.FC = () => {
       {/* 3. Members Tab */}
       {activeTab === 'members' && (
         <div className="p-6 rounded-3xl bg-card border border-border shadow-soft space-y-4">
-          <h3 className="text-base font-bold text-text">
-            {t('group.membersTab')} ({group.members.length})
-          </h3>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border">
+            <div>
+              <h3 className="text-base font-bold text-text">
+                {t('group.membersTab')} ({group.members.length})
+              </h3>
+              <p className="text-xs text-muted">People who can split expenses and settle dues in this group</p>
+            </div>
+            <button
+              onClick={() => setIsManageMembersOpen(true)}
+              className="btn-primary text-xs font-bold !py-2 !px-4 flex items-center gap-1.5 self-start sm:self-auto"
+            >
+              <UserPlus className="w-4 h-4" />
+              <span>Add / Edit Members</span>
+            </button>
+          </div>
           <div className="divide-y divide-border">
             {group.members.map((m: User) => (
               <div key={m.id} className="py-3.5 flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div
-                    className={`w-9 h-9 rounded-full ${m.avatarColor || 'bg-primary'} text-white text-xs font-bold flex items-center justify-center uppercase`}
+                    className={`w-9 h-9 rounded-full ${m.avatarColor || 'bg-primary'} text-white text-xs font-bold flex items-center justify-center uppercase shadow-sm`}
                   >
                     {m.name.slice(0, 2)}
                   </div>
                   <div>
-                    <h4 className="text-sm font-bold text-text">{m.name}</h4>
+                    <h4 className="text-sm font-bold text-text">
+                      {m.name} {m.id === user.id && `(${t('common.you')})`}
+                    </h4>
                     <p className="text-xs text-muted">{m.email}</p>
                   </div>
                 </div>
 
-                <div className="text-right">
+                <div className="flex items-center gap-2">
                   <span className="text-xs font-mono font-semibold text-text bg-bg px-2.5 py-1 rounded-lg border border-border">
                     {m.upiId || 'No UPI set'}
                   </span>
@@ -442,8 +468,17 @@ export const GroupPage: React.FC = () => {
         isOpen={isAddExpenseOpen}
         onClose={() => setIsAddExpenseOpen(false)}
         onExpenseAdded={() => {
-          // Re-render
-          navigate(`/group/${group.id}`);
+          setRefreshKey((k) => k + 1);
+        }}
+      />
+
+      {/* Manage Members Modal */}
+      <ManageMembersModal
+        group={group}
+        isOpen={isManageMembersOpen}
+        onClose={() => setIsManageMembersOpen(false)}
+        onGroupUpdated={() => {
+          setRefreshKey((k) => k + 1);
         }}
       />
     </div>

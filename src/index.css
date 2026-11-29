@@ -3,36 +3,43 @@
 @tailwind utilities;
 
 :root {
-  --primary: #4F46E5;
-  --primary-hover: #4338CA;
-  --accent: #06B6D4;
-  --bg: #F8FAFC;
+  /* Artisan Bespoke Palette (Image inspired: #127475, #0E9594, #F5DFBB, #F2542D, #562C2C) */
+  --primary: #127475;
+  --primary-hover: #0E9594;
+  --accent: #0E9594;
+  --accent-warm: #F5DFBB;
+  --bg: #FAF8F5; /* Warm organic bisque-tinted background */
   --card: #FFFFFF;
-  --border: #E2E8F0;
-  --text: #0F172A;
-  --muted: #64748B;
-  --owed: #16A34A; /* you are owed (Green) */
-  --owe: #EA580C;  /* you owe (Orange) */
+  --border: #E8E2D8;
+  --text: #1C1917;
+  --muted: #70685E;
+  --owed: #15803D; /* You are owed (Forest Green) */
+  --owe: #F2542D;  /* You owe (Vibrant Persimmon Coral) */
   --danger: #DC2626;
+  --mahogany: #562C2C;
 }
 
 .dark {
-  --primary: #818CF8;
-  --primary-hover: #A5B4FC;
-  --accent: #22D3EE;
-  --bg: #0B1020;
-  --card: #151B30;
-  --border: #263050;
-  --text: #E6EAF5;
-  --muted: #94A3B8;
-  --owed: #4ADE80; /* you are owed (Green) */
-  --owe: #FB923C;  /* you owe (Orange) */
+  --primary: #2DD4BF;
+  --primary-hover: #5EEAD4;
+  --accent: #0E9594;
+  --accent-warm: #F5DFBB;
+  --bg: #0F1416;
+  --card: #161D20;
+  --border: #253034;
+  --text: #F7F5F0;
+  --muted: #8E9B9E;
+  --owed: #34D399; /* You are owed (Luminous Green) */
+  --owe: #FB7185;  /* You owe (Coral Persimmon) */
   --danger: #F87171;
+  --mahogany: #3B2020;
 }
 
 body {
   font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   min-height: 100vh;
+  background-color: var(--bg);
+  color: var(--text);
 }
 
 /* Custom scrollbars */
@@ -51,15 +58,29 @@ body {
   background: var(--muted);
 }
 
-/* Primary buttons with indigo-to-cyan gradient on hover */
+/* Artisan Primary Button */
 .btn-primary {
-  @apply relative inline-flex items-center justify-center font-medium transition-all duration-200 rounded-xl px-4 py-2.5 text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed;
-  background-color: var(--primary);
+  @apply relative inline-flex items-center justify-center font-bold tracking-wide transition-all duration-200 rounded-xl px-4 py-2.5 text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed;
+  background: linear-gradient(135deg, #127475 0%, #0E9594 100%);
+  border: 1px solid rgba(255, 255, 255, 0.15);
 }
 .btn-primary:hover:not(:disabled) {
-  background-image: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
-  transform: translateY(-1px);
+  background: linear-gradient(135deg, #0E9594 0%, #127475 100%);
+  transform: translateY(-1.5px);
+  box-shadow: 0 8px 20px -4px rgba(14, 149, 148, 0.35);
 }
 .btn-primary:active:not(:disabled) {
   transform: translateY(0);
+}
+
+/* Warm Bisque Badge */
+.badge-warm {
+  background-color: rgba(245, 223, 187, 0.35);
+  color: #562C2C;
+  border: 1px solid rgba(245, 223, 187, 0.7);
+}
+.dark .badge-warm {
+  background-color: rgba(245, 223, 187, 0.12);
+  color: #F5DFBB;
+  border-color: rgba(245, 223, 187, 0.25);
 }
