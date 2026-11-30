@@ -133,27 +133,27 @@ export const GroupPage: React.FC = () => {
       </div>
 
       {/* Group Header Card */}
-      <div className="p-6 rounded-3xl bg-card border border-border shadow-soft flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div>
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-primary px-2.5 py-1 rounded-lg bg-primary/10">
+      <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-card via-card to-primary/5 border border-border shadow-soft flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-primary px-3 py-1 rounded-xl bg-primary/10 border border-primary/20">
               {group.category}
             </span>
-            <span className="text-xs text-muted">
+            <span className="text-xs font-semibold text-muted">
               {t('group.memberCount_other', { count: group.members.length })}
             </span>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-text tracking-tight">
+          <h1 className="text-2xl sm:text-4xl font-black text-text tracking-tight">
             {group.name}
           </h1>
 
-          <div className="flex items-center gap-2 mt-3">
+          <div className="flex items-center gap-2 pt-1">
             <div className="flex -space-x-2">
               {group.members.map((m: User) => (
                 <div
                   key={m.id}
-                  className={`w-7 h-7 rounded-full ring-2 ring-card ${m.avatarColor || 'bg-primary'} text-white text-[10px] font-bold flex items-center justify-center uppercase`}
+                  className={`w-8 h-8 rounded-full ring-2 ring-card ${m.avatarColor || 'bg-primary'} text-white text-[11px] font-bold flex items-center justify-center uppercase shadow-xs`}
                   title={`${m.name} (${m.email})`}
                 >
                   {m.name.slice(0, 2)}
@@ -167,31 +167,31 @@ export const GroupPage: React.FC = () => {
         </div>
 
         {/* Financial Highlights */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-4 md:pt-0 border-t md:border-t-0 md:border-l border-border md:pl-6">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-5 pt-4 md:pt-0 border-t md:border-t-0 md:border-l border-border md:pl-8">
           <div>
-            <span className="text-[11px] font-semibold uppercase text-muted block">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted block mb-0.5">
               {t('group.totalSpent')}
             </span>
-            <span className="text-lg sm:text-xl font-bold font-mono text-text">
+            <span className="text-xl sm:text-2xl font-black font-mono text-text">
               {formatCurrency(paiseToRupees(totalGroupSpentPaise))}
             </span>
           </div>
 
           <div>
-            <span className="text-[11px] font-semibold uppercase text-muted block">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted block mb-0.5">
               {t('group.yourShare')}
             </span>
-            <span className="text-lg sm:text-xl font-bold font-mono text-text">
+            <span className="text-xl sm:text-2xl font-black font-mono text-text">
               {formatCurrency(paiseToRupees(userSharePaise))}
             </span>
           </div>
 
           <div className="col-span-2 sm:col-span-1">
-            <span className="text-[11px] font-semibold uppercase text-muted block">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted block mb-0.5">
               Your Net Balance
             </span>
             <span
-              className={`text-lg sm:text-xl font-bold font-mono ${
+              className={`text-xl sm:text-2xl font-black font-mono ${
                 userBalance > 0
                   ? 'text-owed'
                   : userBalance < 0
@@ -225,16 +225,16 @@ export const GroupPage: React.FC = () => {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 transition-all whitespace-nowrap ${
+              className={`flex items-center gap-2 px-4 py-3 text-sm font-bold border-b-2 transition-all whitespace-nowrap ${
                 isActive
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-muted hover:text-text'
+                  ? 'border-primary text-primary bg-primary/5 rounded-t-xl'
+                  : 'border-transparent text-muted hover:text-text hover:bg-card/40'
               }`}
             >
               <Icon className="w-4 h-4" />
               <span>{tab.label}</span>
               {tab.id === 'expenses' && (
-                <span className="ml-1 text-xs px-2 py-0.5 rounded-full bg-border text-muted">
+                <span className="ml-1 text-xs px-2 py-0.5 rounded-full bg-border text-muted font-bold">
                   {expenses.length}
                 </span>
               )}

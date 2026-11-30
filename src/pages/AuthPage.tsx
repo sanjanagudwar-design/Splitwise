@@ -137,19 +137,19 @@ export const AuthPage: React.FC = () => {
 
   return (
     <div className="min-h-screen w-full flex bg-bg text-text">
-      {/* LEFT PANEL (Desktop): Gradient, Tagline, Benefits & Animated Balances */}
-      <div className="hidden lg:flex lg:w-1/2 relative bg-gradient-to-br from-[#127475] via-[#0e6f70] to-[#562C2C] text-white p-12 flex-col justify-between overflow-hidden">
+      {/* LEFT PANEL (Desktop): Indigo-to-Cyan Gradient, Tagline, Benefits & Animated Balances */}
+      <div className="hidden lg:flex lg:w-1/2 relative bg-gradient-to-br from-indigo-700 via-indigo-600 to-cyan-700 text-white p-12 flex-col justify-between overflow-hidden">
         {/* Background Decorative Blur circles */}
-        <div className="absolute -top-24 -left-24 w-96 h-96 bg-[#0E9594]/30 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-[#F2542D]/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -top-24 -left-24 w-96 h-96 bg-cyan-400/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-indigo-500/30 rounded-full blur-3xl pointer-events-none" />
 
         {/* Brand header */}
         <div className="relative z-10">
           <Logo size="lg" showText={true} />
-          <p className="mt-4 text-xl font-medium text-emerald-50 max-w-md">
+          <p className="mt-4 text-2xl font-black text-white max-w-md tracking-tight">
             {t('brand.tagline')}
           </p>
-          <p className="mt-2 text-sm text-[#F5DFBB]/90 max-w-sm">
+          <p className="mt-2 text-sm text-indigo-100/90 max-w-sm leading-relaxed">
             {t('brand.shortDesc')}
           </p>
         </div>

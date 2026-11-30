@@ -111,8 +111,8 @@ export const api = {
       'bg-cyan-600',
       'bg-blue-600',
       'bg-teal-600',
-      'bg-[#127475]',
-      'bg-[#F2542D]',
+      'bg-violet-600',
+      'bg-orange-600',
     ];
     const randomColor = colors[Math.floor(Math.random() * colors.length)];
 

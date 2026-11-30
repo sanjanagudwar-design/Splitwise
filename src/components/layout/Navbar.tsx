@@ -45,7 +45,7 @@ export const Navbar: React.FC = () => {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border bg-card/90 backdrop-blur-md transition-colors">
+    <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-card/85 backdrop-blur-xl transition-colors shadow-xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         {/* Brand Logo */}
         <Link to="/" className="flex items-center gap-2">
@@ -54,7 +54,7 @@ export const Navbar: React.FC = () => {
 
         {/* Desktop Nav Links */}
         {isAuthenticated && (
-          <nav className="hidden md:flex items-center gap-1">
+          <nav className="hidden md:flex items-center gap-1.5 p-1 rounded-2xl bg-bg/80 border border-border/60">
             {navLinks.map((link) => {
               const Icon = link.icon;
               const isActive = location.pathname === link.to;
@@ -63,13 +63,13 @@ export const Navbar: React.FC = () => {
                   key={link.to}
                   to={link.to}
                   id={link.to === '/settle-up' ? 'tour-settle-link' : undefined}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium transition-all duration-150 ${
+                  className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 ${
                     isActive
-                      ? 'bg-primary/10 text-primary font-semibold'
-                      : 'text-muted hover:text-text hover:bg-bg'
+                      ? 'bg-card text-primary shadow-sm ring-1 ring-primary/25 font-bold'
+                      : 'text-muted hover:text-text hover:bg-card/50'
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className={`w-4 h-4 ${isActive ? 'text-primary' : 'text-muted'}`} />
                   <span>{link.label}</span>
                 </Link>
               );

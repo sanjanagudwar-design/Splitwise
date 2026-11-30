@@ -3,36 +3,33 @@
 @tailwind utilities;
 
 :root {
-  /* Artisan Bespoke Palette (Image inspired: #127475, #0E9594, #F5DFBB, #F2542D, #562C2C) */
-  --primary: #127475;
-  --primary-hover: #0E9594;
-  --accent: #0E9594;
-  --accent-warm: #F5DFBB;
-  --bg: #FAF8F5; /* Warm organic bisque-tinted background */
+  /* Indigo Pro Design System - Electric & Modern Fintech */
+  --primary: #4F46E5;
+  --primary-hover: #4338CA;
+  --accent: #06B6D4;
+  --bg: #F8FAFC;
   --card: #FFFFFF;
-  --border: #E8E2D8;
-  --text: #1C1917;
-  --muted: #70685E;
-  --owed: #15803D; /* You are owed (Forest Green) */
-  --owe: #F2542D;  /* You owe (Vibrant Persimmon Coral) */
+  --border: #E2E8F0;
+  --text: #0F172A;
+  --muted: #64748B;
+  --owed: #16A34A; /* You are owed (Rich Emerald Green) */
+  --owe: #EA580C;  /* You owe (Vibrant Electric Orange) */
   --danger: #DC2626;
-  --mahogany: #562C2C;
 }
 
 .dark {
-  --primary: #2DD4BF;
-  --primary-hover: #5EEAD4;
-  --accent: #0E9594;
-  --accent-warm: #F5DFBB;
-  --bg: #0F1416;
-  --card: #161D20;
-  --border: #253034;
-  --text: #F7F5F0;
-  --muted: #8E9B9E;
-  --owed: #34D399; /* You are owed (Luminous Green) */
-  --owe: #FB7185;  /* You owe (Coral Persimmon) */
+  /* Indigo Pro Dark Mode - Deep Obsidian Space */
+  --primary: #818CF8;
+  --primary-hover: #A5B4FC;
+  --accent: #22D3EE;
+  --bg: #0B1020;
+  --card: #151B30;
+  --border: #263050;
+  --text: #E6EAF5;
+  --muted: #94A3B8;
+  --owed: #4ADE80; /* You are owed (Luminous Mint) */
+  --owe: #FB923C;  /* You owe (Sunset Orange) */
   --danger: #F87171;
-  --mahogany: #3B2020;
 }
 
 body {
@@ -40,9 +37,25 @@ body {
   min-height: 100vh;
   background-color: var(--bg);
   color: var(--text);
+  overflow-x: hidden;
 }
 
-/* Custom scrollbars */
+/* Background Atmosphere */
+.bg-grid-pattern {
+  background-size: 32px 32px;
+  background-image: 
+    linear-gradient(to right, rgba(99, 102, 241, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(99, 102, 241, 0.05) 1px, transparent 1px);
+}
+
+.dark .bg-grid-pattern {
+  background-size: 32px 32px;
+  background-image: 
+    linear-gradient(to right, rgba(129, 140, 248, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(129, 140, 248, 0.04) 1px, transparent 1px);
+}
+
+/* Custom Scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -58,29 +71,53 @@ body {
   background: var(--muted);
 }
 
-/* Artisan Primary Button */
+/* High-Vibe Primary Button with Indigo-to-Cyan Hover */
 .btn-primary {
-  @apply relative inline-flex items-center justify-center font-bold tracking-wide transition-all duration-200 rounded-xl px-4 py-2.5 text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed;
-  background: linear-gradient(135deg, #127475 0%, #0E9594 100%);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  @apply relative inline-flex items-center justify-center font-bold tracking-wide transition-all duration-300 rounded-xl px-5 py-2.5 text-white shadow-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed;
+  background: linear-gradient(135deg, #4F46E5 0%, #4338CA 100%);
+  box-shadow: 0 4px 14px -2px rgba(79, 70, 229, 0.4);
 }
 .btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #0E9594 0%, #127475 100%);
-  transform: translateY(-1.5px);
-  box-shadow: 0 8px 20px -4px rgba(14, 149, 148, 0.35);
+  background: linear-gradient(135deg, #4F46E5 0%, #06B6D4 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px -2px rgba(6, 182, 212, 0.45);
 }
 .btn-primary:active:not(:disabled) {
   transform: translateY(0);
 }
 
-/* Warm Bisque Badge */
-.badge-warm {
-  background-color: rgba(245, 223, 187, 0.35);
-  color: #562C2C;
-  border: 1px solid rgba(245, 223, 187, 0.7);
+/* Glassmorphism Panel */
+.glass-card {
+  background: rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.4);
 }
-.dark .badge-warm {
-  background-color: rgba(245, 223, 187, 0.12);
-  color: #F5DFBB;
-  border-color: rgba(245, 223, 187, 0.25);
+.dark .glass-card {
+  background: rgba(21, 27, 48, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Fintech Glow Accents */
+.glow-owed {
+  box-shadow: 0 0 25px -4px rgba(22, 163, 74, 0.25);
+}
+.dark .glow-owed {
+  box-shadow: 0 0 30px -4px rgba(74, 222, 128, 0.2);
+}
+
+.glow-owe {
+  box-shadow: 0 0 25px -4px rgba(234, 88, 12, 0.25);
+}
+.dark .glow-owe {
+  box-shadow: 0 0 30px -4px rgba(251, 146, 60, 0.2);
+}
+
+.glow-primary {
+  box-shadow: 0 0 25px -4px rgba(79, 70, 229, 0.3);
+}
+.dark .glow-primary {
+  box-shadow: 0 0 30px -4px rgba(129, 140, 248, 0.25);
 }
