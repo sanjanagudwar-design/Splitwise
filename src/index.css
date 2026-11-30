@@ -3,33 +3,37 @@
 @tailwind utilities;
 
 :root {
-  /* Indigo Pro Design System - Electric & Modern Fintech */
-  --primary: #4F46E5;
-  --primary-hover: #4338CA;
-  --accent: #06B6D4;
-  --bg: #F8FAFC;
+  /* Bespoke Frambu Artisan Palette (Image Match: #127475, #0E9594, #F5DFBB, #F2542D, #562C2C) */
+  --primary: #0E9594;
+  --primary-hover: #127475;
+  --accent: #F2542D;
+  --accent-warm: #F5DFBB;
+  --bg: #FDFBF7;
   --card: #FFFFFF;
-  --border: #E2E8F0;
-  --text: #0F172A;
-  --muted: #64748B;
-  --owed: #16A34A; /* You are owed (Rich Emerald Green) */
-  --owe: #EA580C;  /* You owe (Vibrant Electric Orange) */
+  --border: #EFE9DF;
+  --text: #1A1412;
+  --muted: #6B625B;
+  --owed: #0E9594; /* Deep Turquoise Teal */
+  --owe: #F2542D;  /* Vibrant Persimmon Coral */
   --danger: #DC2626;
+  --mahogany: #562C2C;
 }
 
 .dark {
-  /* Indigo Pro Dark Mode - Deep Obsidian Space */
-  --primary: #818CF8;
-  --primary-hover: #A5B4FC;
-  --accent: #22D3EE;
-  --bg: #0B1020;
-  --card: #151B30;
-  --border: #263050;
-  --text: #E6EAF5;
+  /* Ultra-Luxe Obsidian Deep Space */
+  --primary: #0E9594;
+  --primary-hover: #2DD4BF;
+  --accent: #F2542D;
+  --accent-warm: #F5DFBB;
+  --bg: #090D16;
+  --card: #111827;
+  --border: rgba(255, 255, 255, 0.08);
+  --text: #F8FAFC;
   --muted: #94A3B8;
-  --owed: #4ADE80; /* You are owed (Luminous Mint) */
-  --owe: #FB923C;  /* You owe (Sunset Orange) */
-  --danger: #F87171;
+  --owed: #0E9594; /* Glowing Turquoise */
+  --owe: #F2542D;  /* Neon Coral */
+  --danger: #EF4444;
+  --mahogany: #562C2C;
 }
 
 body {
@@ -40,84 +44,49 @@ body {
   overflow-x: hidden;
 }
 
-/* Background Atmosphere */
-.bg-grid-pattern {
-  background-size: 32px 32px;
-  background-image: 
-    linear-gradient(to right, rgba(99, 102, 241, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(99, 102, 241, 0.05) 1px, transparent 1px);
-}
-
-.dark .bg-grid-pattern {
-  background-size: 32px 32px;
-  background-image: 
-    linear-gradient(to right, rgba(129, 140, 248, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(129, 140, 248, 0.04) 1px, transparent 1px);
-}
-
-/* Custom Scrollbars */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: var(--border);
+/* Frambu Rounded Pill Cards & Shadows */
+.pill-capsule {
   border-radius: 9999px;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: var(--muted);
-}
 
-/* High-Vibe Primary Button with Indigo-to-Cyan Hover */
+/* Frambu Custom Button */
 .btn-primary {
-  @apply relative inline-flex items-center justify-center font-bold tracking-wide transition-all duration-300 rounded-xl px-5 py-2.5 text-white shadow-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed;
-  background: linear-gradient(135deg, #4F46E5 0%, #4338CA 100%);
-  box-shadow: 0 4px 14px -2px rgba(79, 70, 229, 0.4);
+  @apply relative inline-flex items-center justify-center font-bold tracking-wide transition-all duration-300 rounded-2xl px-6 py-3 text-white shadow-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed;
+  background: linear-gradient(135deg, #127475 0%, #0E9594 100%);
+  box-shadow: 0 4px 18px -2px rgba(14, 149, 148, 0.45);
 }
 .btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #4F46E5 0%, #06B6D4 100%);
+  background: linear-gradient(135deg, #0E9594 0%, #127475 100%);
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px -2px rgba(6, 182, 212, 0.45);
+  box-shadow: 0 8px 25px -2px rgba(14, 149, 148, 0.6);
 }
 .btn-primary:active:not(:disabled) {
   transform: translateY(0);
 }
 
-/* Glassmorphism Panel */
-.glass-card {
-  background: rgba(255, 255, 255, 0.75);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.4);
+/* Coral Action Button */
+.btn-coral {
+  @apply relative inline-flex items-center justify-center font-bold tracking-wide transition-all duration-300 rounded-2xl px-5 py-2.5 text-white shadow-md hover:shadow-lg disabled:opacity-50;
+  background: linear-gradient(135deg, #F2542D 0%, #EA580C 100%);
+  box-shadow: 0 4px 14px -2px rgba(242, 84, 45, 0.45);
 }
-.dark .glass-card {
-  background: rgba(21, 27, 48, 0.75);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+.btn-coral:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px -2px rgba(242, 84, 45, 0.6);
 }
 
-/* Fintech Glow Accents */
-.glow-owed {
-  box-shadow: 0 0 25px -4px rgba(22, 163, 74, 0.25);
-}
-.dark .glow-owed {
-  box-shadow: 0 0 30px -4px rgba(74, 222, 128, 0.2);
-}
-
-.glow-owe {
-  box-shadow: 0 0 25px -4px rgba(234, 88, 12, 0.25);
-}
-.dark .glow-owe {
-  box-shadow: 0 0 30px -4px rgba(251, 146, 60, 0.2);
+/* Holographic Metal Pass Card */
+.holo-card {
+  background: linear-gradient(135deg, rgba(18, 116, 117, 0.9) 0%, rgba(14, 149, 148, 0.8) 40%, rgba(17, 24, 39, 0.95) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.4), inset 0 1px 1px 0 rgba(255, 255, 255, 0.3);
 }
 
-.glow-primary {
-  box-shadow: 0 0 25px -4px rgba(79, 70, 229, 0.3);
+/* Glow Drops */
+.glow-teal {
+  box-shadow: 0 0 30px -4px rgba(14, 149, 148, 0.35);
 }
-.dark .glow-primary {
-  box-shadow: 0 0 30px -4px rgba(129, 140, 248, 0.25);
+.glow-coral {
+  box-shadow: 0 0 30px -4px rgba(242, 84, 45, 0.35);
 }
