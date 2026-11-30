@@ -10,10 +10,10 @@ import {
   EyeOff,
   QrCode,
   Coins,
-  GitMerge,
   Loader2,
   CheckCircle2,
   AlertCircle,
+  ShieldCheck,
 } from 'lucide-react';
 import { Logo } from '../components/ui/Logo';
 import { LanguageSelector } from '../components/ui/LanguageSelector';
@@ -137,108 +137,124 @@ export const AuthPage: React.FC = () => {
 
   return (
     <div className="min-h-screen w-full flex bg-bg text-text">
-      {/* LEFT PANEL (Desktop): Indigo-to-Cyan Gradient, Tagline, Benefits & Animated Balances */}
-      <div className="hidden lg:flex lg:w-1/2 relative bg-gradient-to-br from-indigo-700 via-indigo-600 to-cyan-700 text-white p-12 flex-col justify-between overflow-hidden">
-        {/* Background Decorative Blur circles */}
-        <div className="absolute -top-24 -left-24 w-96 h-96 bg-cyan-400/20 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-indigo-500/30 rounded-full blur-3xl pointer-events-none" />
+      {/* LEFT PANEL (Desktop): Solid Executive Obsidian with High-Contrast Live Ledger Stack */}
+      <div className="hidden lg:flex lg:w-1/2 relative bg-[#0B1120] text-white p-10 lg:p-12 flex-col justify-between overflow-hidden border-r border-slate-800/80">
+        {/* Subtle executive geometry lines */}
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,#1e293b0a_1px,transparent_1px),linear-gradient(to_bottom,#1e293b0a_1px,transparent_1px)] bg-[size:3rem_3rem] pointer-events-none" />
 
         {/* Brand header */}
         <div className="relative z-10">
-          <Logo size="lg" showText={true} />
-          <p className="mt-4 text-2xl font-black text-white max-w-md tracking-tight">
-            {t('brand.tagline')}
-          </p>
-          <p className="mt-2 text-sm text-indigo-100/90 max-w-sm leading-relaxed">
-            {t('brand.shortDesc')}
+          <Logo size="lg" variant="light" showText={true} />
+          <h2 className="mt-6 text-2xl lg:text-3xl font-black text-white tracking-tight leading-snug">
+            Split expenses easily.<br />
+            <span className="text-emerald-400">Settle instantly via UPI.</span>
+          </h2>
+          <p className="mt-2.5 text-xs lg:text-sm text-slate-300 max-w-md leading-relaxed font-normal">
+            The modern expense sharing platform built for Indian flats, road trips, and weekend dinners. Calculated to the exact paise with 1-tap instant UPI settlement.
           </p>
         </div>
 
-        {/* Animated Balances Evening Out Illustration */}
-        <div className="relative z-10 my-8 p-6 rounded-3xl bg-white/10 backdrop-blur-md border border-white/15 max-w-md">
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-xs font-semibold uppercase tracking-wider text-indigo-200">
-              Live Balance Equilibrium
-            </span>
-            <span className="text-xs font-mono text-emerald-300 flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" /> Perfectly Even
-            </span>
-          </div>
-
-          {/* Animated visual balance bars */}
-          <div className="space-y-3">
-            <div>
-              <div className="flex justify-between text-xs font-medium text-indigo-100 mb-1">
-                <span>Rahul (Paid for Villa)</span>
-                <span className="text-emerald-300 font-mono">+₹4,850</span>
+        {/* Creative "Oh My God" Live Multi-Layer Ledger Stack */}
+        <div className="relative z-10 my-6 max-w-md space-y-3">
+          {/* Card 1: Live Expense Bill */}
+          <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-700/80 shadow-xl backdrop-blur-sm space-y-3">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="text-xs font-bold text-white tracking-wide">
+                  Goa Villa & Dinner
+                </span>
               </div>
-              <div className="h-2.5 w-full bg-white/10 rounded-full overflow-hidden">
-                <motion.div
-                  className="h-full bg-emerald-400 rounded-full"
-                  initial={{ width: '85%' }}
-                  animate={{ width: ['85%', '50%', '50%'] }}
-                  transition={{ duration: 3, repeat: Infinity, repeatDelay: 1.5 }}
-                />
-              </div>
+              <span className="text-xs font-mono font-black text-emerald-400 bg-emerald-950/70 px-2 py-0.5 rounded-md border border-emerald-800/60">
+                ₹16,400.00
+              </span>
             </div>
 
-            <div>
-              <div className="flex justify-between text-xs font-medium text-indigo-100 mb-1">
-                <span>Priya & Soham</span>
-                <span className="text-orange-300 font-mono">-₹4,850</span>
+            <div className="flex items-center justify-between text-[11px] text-slate-300">
+              <span className="text-slate-400">Paid in full by Rahul</span>
+              <span className="font-mono text-emerald-300">₹4,100 / person</span>
+            </div>
+
+            {/* 4 Member Chips */}
+            <div className="grid grid-cols-4 gap-1.5 pt-1">
+              <div className="px-2 py-1 rounded-lg bg-emerald-900/40 border border-emerald-700/50 text-center">
+                <span className="block text-[10px] text-emerald-300 font-bold truncate">Rahul</span>
+                <span className="block text-[9px] text-emerald-400 font-mono font-bold">Paid</span>
               </div>
-              <div className="h-2.5 w-full bg-white/10 rounded-full overflow-hidden">
-                <motion.div
-                  className="h-full bg-orange-400 rounded-full"
-                  initial={{ width: '15%' }}
-                  animate={{ width: ['15%', '50%', '50%'] }}
-                  transition={{ duration: 3, repeat: Infinity, repeatDelay: 1.5 }}
-                />
+              <div className="px-2 py-1 rounded-lg bg-slate-800/80 border border-slate-700 text-center">
+                <span className="block text-[10px] text-slate-200 font-bold truncate">Priya</span>
+                <span className="block text-[9px] text-orange-400 font-mono font-bold">₹4,100</span>
+              </div>
+              <div className="px-2 py-1 rounded-lg bg-slate-800/80 border border-slate-700 text-center">
+                <span className="block text-[10px] text-slate-200 font-bold truncate">Soham</span>
+                <span className="block text-[9px] text-orange-400 font-mono font-bold">₹4,100</span>
+              </div>
+              <div className="px-2 py-1 rounded-lg bg-slate-800/80 border border-slate-700 text-center">
+                <span className="block text-[10px] text-slate-200 font-bold truncate">Ananya</span>
+                <span className="block text-[9px] text-orange-400 font-mono font-bold">₹4,100</span>
               </div>
             </div>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-center gap-2 text-xs font-semibold text-white/90">
-            <motion.div
-              animate={{ rotate: [0, 360] }}
-              transition={{ duration: 4, repeat: Infinity, ease: 'linear' }}
-            >
-              <GitMerge className="w-4 h-4 text-accent" />
-            </motion.div>
-            <span>Debt minimization active — 4 transfers reduced to 1 UPI payment</span>
+          {/* Animated Connecting Debt Simplifier Bridge */}
+          <div className="p-3 rounded-xl bg-slate-900/60 border border-slate-800 flex items-center justify-between text-xs">
+            <div className="flex items-center gap-2">
+              <div className="w-6 h-6 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center font-bold text-[11px]">
+                ⚡
+              </div>
+              <span className="text-[11px] font-semibold text-slate-200">
+                Debt Simplifier: 6 debts reduced to 1 UPI transfer
+              </span>
+            </div>
+            <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950 px-2 py-0.5 rounded border border-emerald-800">
+              O(V log V)
+            </span>
+          </div>
+
+          {/* Card 2: Instant UPI Settlement Receipt */}
+          <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-950/40 to-slate-900 border border-emerald-800/50 shadow-xl space-y-2">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <span className="text-xs font-bold text-white">Settled via Google Pay UPI</span>
+              </div>
+              <span className="text-[10px] font-mono text-slate-400">Ref #UPI-40291</span>
+            </div>
+            <div className="flex items-center justify-between pt-1">
+              <span className="text-xs text-slate-300">Priya ➔ Rahul</span>
+              <span className="text-xs font-mono font-black text-emerald-400">₹4,100.00 Settled</span>
+            </div>
+            <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-[10px] text-slate-400">
+              <span>Zero Paise Discrepancy Verified</span>
+              <span className="text-emerald-400 font-bold">Status: All Even (₹0.00) ✓</span>
+            </div>
           </div>
         </div>
 
-        {/* 3 Key Benefits */}
-        <div className="relative z-10 space-y-4">
-          <div className="flex items-start gap-3.5">
-            <div className="p-2 rounded-xl bg-white/10 text-accent shrink-0">
-              <QrCode className="w-5 h-5" />
+        {/* 3 Solid Benefit Proof Points */}
+        <div className="relative z-10 grid grid-cols-3 gap-3 pt-2">
+          <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1">
+            <div className="w-6 h-6 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+              <QrCode className="w-3.5 h-3.5" />
             </div>
-            <div>
-              <h4 className="text-sm font-semibold text-white">{t('auth.heroPoint1Title')}</h4>
-              <p className="text-xs text-indigo-200/80">{t('auth.heroPoint1Desc')}</p>
-            </div>
+            <h4 className="text-xs font-bold text-white">1-Tap UPI QR</h4>
+            <p className="text-[10px] text-slate-400 leading-tight">Instant settle with GPay or PhonePe</p>
           </div>
 
-          <div className="flex items-start gap-3.5">
-            <div className="p-2 rounded-xl bg-white/10 text-emerald-400 shrink-0">
-              <Coins className="w-5 h-5" />
+          <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1">
+            <div className="w-6 h-6 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center">
+              <Coins className="w-3.5 h-3.5" />
             </div>
-            <div>
-              <h4 className="text-sm font-semibold text-white">{t('auth.heroPoint2Title')}</h4>
-              <p className="text-xs text-indigo-200/80">{t('auth.heroPoint2Desc')}</p>
-            </div>
+            <h4 className="text-xs font-bold text-white">Paise Exact</h4>
+            <p className="text-[10px] text-slate-400 leading-tight">Modulo distribution guarantees 0 loss</p>
           </div>
 
-          <div className="flex items-start gap-3.5">
-            <div className="p-2 rounded-xl bg-white/10 text-amber-400 shrink-0">
-              <GitMerge className="w-5 h-5" />
+          <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1">
+            <div className="w-6 h-6 rounded-lg bg-blue-500/15 text-blue-400 flex items-center justify-center">
+              <ShieldCheck className="w-3.5 h-3.5" />
             </div>
-            <div>
-              <h4 className="text-sm font-semibold text-white">{t('auth.heroPoint3Title')}</h4>
-              <p className="text-xs text-indigo-200/80">{t('auth.heroPoint3Desc')}</p>
-            </div>
+            <h4 className="text-xs font-bold text-white">Bank-Grade</h4>
+            <p className="text-[10px] text-slate-400 leading-tight">Zero-sum balance double-entry verification</p>
           </div>
         </div>
       </div>

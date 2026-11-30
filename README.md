@@ -1,14 +1,35 @@
 # Evenly
 > **"Split expenses. Stay even."**
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-4F46E5?style=for-the-badge&logo=google-chrome&logoColor=white)](https://sanjanagudwar-design.github.io/Splitwise/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0F766E?style=for-the-badge&logo=google-chrome&logoColor=white)](https://sanjanagudwar-design.github.io/Splitwise/)
 [![GitHub Repo](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/sanjanagudwar-design/Splitwise)
-[![License: MIT](https://img.shields.io/badge/License-MIT-06B6D4?style=for-the-badge)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0F766E?style=for-the-badge)](LICENSE)
 [![Tests Passing](https://img.shields.io/badge/Vitest-13%20Passed-16A34A?style=for-the-badge&logo=vitest&logoColor=white)](https://github.com/sanjanagudwar-design/Splitwise)
 
-🌐 **Live Application URL**: [https://sanjanagudwar-design.github.io/Splitwise/](https://sanjanagudwar-design.github.io/Splitwise/)
+🌐 **Live Application**: [https://sanjanagudwar-design.github.io/Splitwise/](https://sanjanagudwar-design.github.io/Splitwise/)
 
-The modern, ultra-responsive expense splitting web application designed specifically for Indian users, groups, flatmates, and trips. Built with React 19, TypeScript, Tailwind CSS, TanStack Query, Framer Motion, and native UPI payment integration.
+Evenly is a modern, responsive, portfolio-grade expense splitting and debt settlement platform designed specifically for Indian users, flatmates, trip groups, and friends. Engineered with React 19, TypeScript, Tailwind CSS, TanStack Query, and native UPI payment integration.
+
+---
+
+## 🎨 New Executive Fintech Design & Clean Architecture
+
+- **🏛️ Solid Executive Color System (No AI-Generated Gradients)**:
+  - Deep Forest Pine / Emerald (`#0F766E`) for primary actions and verified statuses.
+  - Solid Crisp Emerald (`#16A34A`) for incoming balances (*You are owed*).
+  - Solid Warm Amber-Coral (`#EA580C`) for outgoing debts (*You owe*) and instant settle-up.
+  - Deep Obsidian Slate (`#0B1120`) and Porcelain White (`#FFFFFF`) with crisp Slate 200 (`#E2E8F0`) borders.
+- **✨ Creative Multi-Layer Live Ledger Hero (Login Screen)**:
+  - High-contrast, razor-sharp branding: `Evenly • SPLIT EXPENSES. STAY EVEN.` in pure `#FFFFFF` and mint emerald on obsidian.
+  - **Live Expense Ledger**: Real-time card showing *"Goa Villa & Dinner • ₹16,400.00"* with 4 member split chips and modulo-verified zero-paise remainder allocation.
+  - **Bipartite Debt Simplifier Bridge**: Interactive visual showing how 6 circular debts collapse into **1 direct UPI payment** in $\mathcal{O}(V \log V)$ time.
+  - **Instant Settlement Receipt**: Verified Google Pay UPI receipt with transaction reference and *"All Even (₹0.00)"* confirmation badge.
+- **📊 Decluttered Executive Dashboard Architecture**:
+  - **3-Second Comprehension**: Completely restructured to eliminate visual clutter.
+  - **Top Action Bar**: Clean personal greeting, synchronization indicator, and high-impact action buttons (`+ Add Expense`, `⚡ Settle Up`, `+ New Group`).
+  - **3 Solid Balance Metric Cards**: Huge typography for *You are owed* (`+₹4,850.00`), *You owe* (`-₹1,200.00`), and *Net Balance*.
+  - **Left Column (65%)**: Spacious group cards with category filters (`All`, `Trip`, `Apartment`), member avatar stacks, and balance pills.
+  - **Right Column (35%)**: Direct personal settlement widget (1-tap `Pay Now ➔` via UPI), personal UPI QR preview modal, and chronological activity feed.
 
 ---
 
@@ -25,21 +46,16 @@ The modern, ultra-responsive expense splitting web application designed specific
   - Confetti celebration upon recording settlements!
 - **🧮 Smart Debt Simplification Algorithm & Invariant Proof**:
   - Minimizes group transaction counts using greedy bipartite matching between net creditors and net debtors.
-  - Interactive Invariant Proof modal explaining $O(V \log V)$ planar balance minimization and cycle elimination.
+  - Interactive Invariant Proof modal explaining $\mathcal{O}(V \log V)$ planar balance minimization and cycle elimination.
 - **💸 Indian Dining Tax & Tip Calculator**:
   - Pre-tax subtotal calculator with preset GST rates (+5%, +12%, +18%) and Tip options directly inside the Add Expense modal.
 - **📜 Complete Activity & History Ledger**:
   - Full audit trail of expenses and settlements across all circles with live search, category filters, and CSV export.
-- **🎨 "Indigo Pro" Semantic Design System**:
-  - Light, Dark, and System default theme modes with persistent local storage and anti-flash scripts.
-  - Strict semantic tokens: **Green (`--owed`)** always means *you are owed*, **Orange (`--owe`)** always means *you owe*.
-  - Route-level code splitting with `React.lazy()` and smooth Suspense fallbacks.
-  - Rounded-2xl cards, soft shadows, and responsive mobile-first UI down to 360px.
 - **🔒 Enterprise Architecture & Documentation**:
   - Full Spring Boot 3.3 / Java 17 enterprise backend specification and PostgreSQL DDL in [docs/backend-architecture.md](docs/backend-architecture.md).
   - Complete OpenAPI 3.0 REST contract in [docs/openapi.yaml](docs/openapi.yaml).
 - **🪄 Natural Language Smart Expense Parser**:
-  - Quick natural prompt entry (e.g. *"Dinner 1200 split with Ishwari and Soham"*).
+  - Quick natural prompt entry (e.g. *"Goa Shack Dinner 2400 paid by Rahul split with everyone"*).
   - Live split preview for Equal, Exact amounts, Percentages, and Shares with instant mismatch alerts.
 - **📊 Visual Spending Analytics**:
   - Category breakdown donut charts and monthly spending trend bar charts powered by Recharts.
@@ -48,29 +64,17 @@ The modern, ultra-responsive expense splitting web application designed specific
 
 ---
 
-## 📸 Screenshots & UI Preview
-
-| Split-Screen Auth & Onboarding | Live Balances & Groups Dashboard |
-| :---: | :---: |
-| ![Auth Screen](https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=600&auto=format&fit=crop&q=80) | ![Dashboard Screen](https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=600&auto=format&fit=crop&q=80) |
-
-| Smart Add Expense & Live Breakdown | Instant UPI QR Code Settle Up |
-| :---: | :---: |
-| ![Add Expense](https://images.unsplash.com/photo-1554415707-9e49fe04e84d?w=600&auto=format&fit=crop&q=80) | ![UPI QR Settle](https://images.unsplash.com/photo-1556742049-0a67c5574f73?w=600&auto=format&fit=crop&q=80) |
-
----
-
 ## 🧮 Debt Simplification Algorithm & Complexity Analysis
 
 ### The Problem
-In an active trip or flatmate group with $N$ people, if everyone records separate expenses, there can easily be $O(N^2)$ bilateral debts. This creates confusion and friction when settling.
+In an active trip or flatmate group with $N$ people, if everyone records separate expenses, there can easily be $\mathcal{O}(N^2)$ bilateral debts. This creates confusion and friction when settling.
 
 ### The Solution: Greedy Net Balance Matching
 1. **Net Balance Calculation**:
    For every member $i \in \{1, \dots, N\}$, compute their net balance:
    $$\text{Net}_i = \sum \text{Paid}_i - \sum \text{Owed}_i$$
    Notice that:
-   $$\sum_{i=1}^N \text{Net}_i = 0$$
+   $$\sum_{i=1}^N \text{Net}_i \equiv 0$$
 
 2. **Partition into Creditors and Debtors**:
    - $\text{Debtors} = \{ (i, |\text{Net}_i|) \mid \text{Net}_i < 0 \}$
@@ -81,8 +85,8 @@ In an active trip or flatmate group with $N$ people, if everyone records separat
 
 ### Complexity
 - **Time Complexity**:
-  - Computing net balances: $O(E)$ where $E$ is the number of expenses.
-  - Sorting debtors and creditors: $O(N \log N)$.
+  - Computing net balances: $\mathcal{O}(E)$ where $E$ is the number of expenses.
+  - Sorting debtors and creditors: $\mathcal{O}(N \log N)$.
   - Greedy matching iterations: At most $N - 1$ transactions (since each step settles at least one person).
   - Total Time: $\mathcal{O}(E + N \log N)$.
 - **Space Complexity**: $\mathcal{O}(N)$ to store balances and the resulting simplified transaction list.
@@ -100,7 +104,7 @@ evenly-expense-splitter/
 │   │   └── mockData.ts           # Realistic Indian demo seed data (3 groups, 8 users, 10+ expenses)
 │   ├── components/
 │   │   ├── expense/
-│   │   │   └── AddExpenseModal.tsx   # Smart AI prompt, multiple payers, live split preview
+│   │   │   └── AddExpenseModal.tsx   # Smart AI prompt, multiple payers, GST & tip calculator
 │   │   ├── help/
 │   │   │   ├── GuidedTour.tsx    # Interactive react-joyride tour
 │   │   │   └── HelpDrawer.tsx    # Floating "?" side drawer & FAQ accordion
@@ -111,7 +115,7 @@ evenly-expense-splitter/
 │   │   └── ui/
 │   │       ├── CountUp.tsx       # Smooth cubic ease-out counter animation
 │   │       ├── LanguageSelector.tsx # Tri-lingual switcher (EN / मराठी / हिन्दी)
-│   │       ├── Logo.tsx          # Brand icon ("=" in rounded indigo square)
+│   │       ├── Logo.tsx          # High-contrast dual balance vector brandmark
 │   │       └── ThemeToggle.tsx   # Light / Dark / System mode toggle
 │   ├── context/
 │   │   ├── AuthContext.tsx       # Auth state, JWT simulation, demo user login
@@ -124,22 +128,26 @@ evenly-expense-splitter/
 │   │       └── mr.json           # Complete Marathi dictionary
 │   ├── lib/
 │   │   ├── __tests__/
-│   │   │   └── splitCalculator.test.ts # Vitest unit test suite (100% passing)
+│   │   │   ├── formatters.test.ts # INR currency formatting tests
+│   │   │   └── splitCalculator.test.ts # Vitest unit test suite (13 tests passing)
 │   │   ├── balanceUtils.ts       # Net balance calculations & debt simplification
 │   │   ├── formatters.ts         # INR currency & integer paise formatters
 │   │   └── splitCalculator.ts    # Exact paise arithmetic & fair leftover distribution
 │   ├── pages/
-│   │   ├── AuthPage.tsx          # Desktop split-screen auth with animated balance equilibrium
-│   │   ├── DashboardPage.tsx     # Animated summary cards, active groups & activity feed
+│   │   ├── AuthPage.tsx          # Solid obsidian login hero with live multi-layer ledger stack
+│   │   ├── DashboardPage.tsx     # Decluttered executive 2-column dashboard architecture
 │   │   ├── GroupPage.tsx         # Expenses, balances, members, and quick settlements
 │   │   ├── GroupsListPage.tsx    # All groups grid with category chips
 │   │   ├── InsightsPage.tsx      # Recharts category donut & monthly spend bars
 │   │   ├── LandingPage.tsx       # Product showcase hero, mockup & feature cards
 │   │   ├── ProfilePage.tsx       # User UPI ID configuration & theme preferences
-│   │   └── SettleUpPage.tsx      # Dynamic UPI QR codes & confetti settle-up
-│   ├── App.tsx                   # React Router routing & protected route guard
-│   ├── index.css                 # "Indigo Pro" CSS variable token definitions
+│   │   └── SettleUpPage.tsx      # Dynamic UPI QR codes, receipt generation & math proof modal
+│   ├── App.tsx                   # React Router routing & lazy-loaded route code-splitting
+│   ├── index.css                 # Solid executive fintech CSS variable tokens
 │   └── main.tsx                  # Application bootstrap
+├── docs/
+│   ├── backend-architecture.md   # Spring Boot 3.3, JPA, Security & PostgreSQL enterprise architecture
+│   └── openapi.yaml              # Complete OpenAPI 3.0 REST specification
 ├── tailwind.config.js            # Semantic variable mapping
 ├── vitest.config.ts              # Unit test runner config
 ├── .env.example
@@ -161,11 +169,10 @@ npm install
 ```bash
 npm run dev
 ```
-Navigate to `http://localhost:5173` to explore Evenly!
 
 ### 3. Run Unit Tests
 ```bash
-npx vitest run
+npm test
 ```
 
 ### 4. Build for Production

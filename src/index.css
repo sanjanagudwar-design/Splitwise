@@ -3,37 +3,37 @@
 @tailwind utilities;
 
 :root {
-  /* Bespoke Frambu Artisan Palette (Image Match: #127475, #0E9594, #F5DFBB, #F2542D, #562C2C) */
-  --primary: #0E9594;
-  --primary-hover: #127475;
-  --accent: #F2542D;
-  --accent-warm: #F5DFBB;
-  --bg: #FDFBF7;
+  /* Solid Professional Fintech Palette */
+  --primary: #0F766E;        /* Deep Forest Teal - authoritative, trustworthy */
+  --primary-hover: #115E59;
+  --accent: #EA580C;         /* Solid Amber Coral */
+  --accent-warm: #FEF3C7;    /* Warm Amber 100 */
+  --bg: #F8FAFC;             /* Clean Slate Porcelain */
   --card: #FFFFFF;
-  --border: #EFE9DF;
-  --text: #1A1412;
-  --muted: #6B625B;
-  --owed: #0E9594; /* Deep Turquoise Teal */
-  --owe: #F2542D;  /* Vibrant Persimmon Coral */
+  --border: #E2E8F0;         /* Slate 200 */
+  --text: #0F172A;           /* Slate 900 */
+  --muted: #64748B;          /* Slate 500 */
+  --owed: #16A34A;           /* Crisp Solid Emerald Green */
+  --owe: #EA580C;            /* Solid Warm Amber Orange */
   --danger: #DC2626;
-  --mahogany: #562C2C;
+  --mahogany: #431407;
 }
 
 .dark {
-  /* Ultra-Luxe Obsidian Deep Space */
-  --primary: #0E9594;
-  --primary-hover: #2DD4BF;
-  --accent: #F2542D;
-  --accent-warm: #F5DFBB;
-  --bg: #090D16;
-  --card: #111827;
-  --border: rgba(255, 255, 255, 0.08);
+  /* Solid Obsidian Dark Mode */
+  --primary: #0D9488;        /* Teal 500 */
+  --primary-hover: #14B8A6;
+  --accent: #F97316;         /* Orange 500 */
+  --accent-warm: #78350F;
+  --bg: #090D16;             /* Obsidian */
+  --card: #0F172A;           /* Slate 900 */
+  --border: rgba(255, 255, 255, 0.1);
   --text: #F8FAFC;
-  --muted: #94A3B8;
-  --owed: #0E9594; /* Glowing Turquoise */
-  --owe: #F2542D;  /* Neon Coral */
+  --muted: #94A3B8;          /* Slate 400 */
+  --owed: #22C55E;           /* Green 500 */
+  --owe: #FB923C;            /* Orange 400 */
   --danger: #EF4444;
-  --mahogany: #562C2C;
+  --mahogany: #431407;
 }
 
 body {
@@ -44,49 +44,22 @@ body {
   overflow-x: hidden;
 }
 
-/* Frambu Rounded Pill Cards & Shadows */
-.pill-capsule {
-  border-radius: 9999px;
-}
-
-/* Frambu Custom Button */
+/* Solid Professional Buttons */
 .btn-primary {
-  @apply relative inline-flex items-center justify-center font-bold tracking-wide transition-all duration-300 rounded-2xl px-6 py-3 text-white shadow-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed;
-  background: linear-gradient(135deg, #127475 0%, #0E9594 100%);
-  box-shadow: 0 4px 18px -2px rgba(14, 149, 148, 0.45);
-}
-.btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #0E9594 0%, #127475 100%);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 25px -2px rgba(14, 149, 148, 0.6);
-}
-.btn-primary:active:not(:disabled) {
-  transform: translateY(0);
+  @apply relative inline-flex items-center justify-center font-bold tracking-wide transition-all duration-200 rounded-xl px-5 py-2.5 text-white bg-[#0F766E] hover:bg-[#115E59] shadow-sm hover:shadow-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#0F766E] disabled:opacity-50 disabled:cursor-not-allowed;
 }
 
-/* Coral Action Button */
 .btn-coral {
-  @apply relative inline-flex items-center justify-center font-bold tracking-wide transition-all duration-300 rounded-2xl px-5 py-2.5 text-white shadow-md hover:shadow-lg disabled:opacity-50;
-  background: linear-gradient(135deg, #F2542D 0%, #EA580C 100%);
-  box-shadow: 0 4px 14px -2px rgba(242, 84, 45, 0.45);
-}
-.btn-coral:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 22px -2px rgba(242, 84, 45, 0.6);
+  @apply relative inline-flex items-center justify-center font-bold tracking-wide transition-all duration-200 rounded-xl px-5 py-2.5 text-white bg-[#EA580C] hover:bg-[#C2410C] shadow-sm hover:shadow-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#EA580C] disabled:opacity-50;
 }
 
-/* Holographic Metal Pass Card */
-.holo-card {
-  background: linear-gradient(135deg, rgba(18, 116, 117, 0.9) 0%, rgba(14, 149, 148, 0.8) 40%, rgba(17, 24, 39, 0.95) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  backdrop-filter: blur(20px);
-  box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.4), inset 0 1px 1px 0 rgba(255, 255, 255, 0.3);
+.btn-secondary {
+  @apply relative inline-flex items-center justify-center font-bold tracking-wide transition-all duration-200 rounded-xl px-4 py-2 border border-border bg-card hover:bg-bg text-text shadow-sm;
 }
 
-/* Glow Drops */
-.glow-teal {
-  box-shadow: 0 0 30px -4px rgba(14, 149, 148, 0.35);
-}
-.glow-coral {
-  box-shadow: 0 0 30px -4px rgba(242, 84, 45, 0.35);
+/* Ledger Card */
+.ledger-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
 }
