@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
@@ -28,7 +28,6 @@ export const GroupPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { t } = useTranslation();
   const { user } = useAuth();
-  const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState<'expenses' | 'balances' | 'members' | 'insights'>('expenses');
   const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
@@ -37,8 +36,7 @@ export const GroupPage: React.FC = () => {
   const [refreshKey, setRefreshKey] = useState(0);
 
   if (!user) {
-    navigate('/login');
-    return null;
+    return <Navigate to="/login" replace />;
   }
 
   const group = api.getGroupById(id || '');
@@ -263,7 +261,14 @@ export const GroupPage: React.FC = () => {
             expenses.map((expense: Expense) => {
               const mySplit = expense.splits.find((s) => s.userId === user.id);
               const myPaid = expense.paidBy.find((p) => p.userId === user.id);
-              const payerName = group.members.find((m: User) => m.id === expense.paidBy[0]?.userId)?.name || 'Someone';
+              const primaryPayer =
+                group.members.find((m: User) => m.id === expense.paidBy[0]?.userId)?.name || 'Someone';
+              const payerLabel =
+                expense.paidBy.length > 1
+                  ? `${primaryPayer.split(' ')[0]} +${expense.paidBy.length - 1}`
+                  : primaryPayer;
+              const netForExpense = (myPaid?.amountPaise || 0) - (mySplit?.amountPaise || 0);
+              const isInvolved = Boolean((myPaid && myPaid.amountPaise > 0) || (mySplit && mySplit.amountPaise > 0));
 
               return (
                 <div
@@ -281,7 +286,7 @@ export const GroupPage: React.FC = () => {
                       </h4>
                       <div className="flex flex-wrap items-center gap-2 text-xs text-muted mt-0.5">
                         <span className="font-medium text-text">
-                          {payerName} paid {formatCurrency(expense.amountPaise / 100)}
+                          {payerLabel} paid {formatCurrency(expense.amountPaise / 100)}
                         </span>
                         <span>•</span>
                         <span className="flex items-center gap-1">
@@ -302,22 +307,22 @@ export const GroupPage: React.FC = () => {
                   <div className="flex items-center gap-4 shrink-0">
                     <div className="text-right">
                       <span className="text-[10px] text-muted block uppercase font-semibold">
-                        Your share
+                        {netForExpense > 0 ? 'You lent' : netForExpense < 0 ? 'You owe' : 'Your share'}
                       </span>
                       <span
                         className={`text-sm sm:text-base font-mono font-bold ${
-                          myPaid && myPaid.amountPaise > 0
+                          netForExpense > 0
                             ? 'text-owed'
-                            : mySplit && mySplit.amountPaise > 0
+                            : netForExpense < 0
                             ? 'text-owe'
                             : 'text-muted'
                         }`}
                       >
-                        {myPaid && myPaid.amountPaise > 0
-                          ? `+${formatCurrency((myPaid.amountPaise - (mySplit?.amountPaise || 0)) / 100)}`
-                          : mySplit && mySplit.amountPaise > 0
-                          ? `-${formatCurrency(mySplit.amountPaise / 100)}`
-                          : 'Not involved'}
+                        {!isInvolved
+                          ? 'Not involved'
+                          : netForExpense === 0
+                          ? 'Settled'
+                          : `${netForExpense > 0 ? '+' : '-'}${formatCurrency(Math.abs(netForExpense) / 100)}`}
                       </span>
                     </div>
 
@@ -427,28 +432,59 @@ export const GroupPage: React.FC = () => {
 
       {/* 4. Insights Tab */}
       {activeTab === 'insights' && (
-        <div className="p-6 rounded-3xl bg-card border border-border shadow-soft space-y-4">
-          <h3 className="text-base font-bold text-text">{t('group.insightsTab')}</h3>
-          <p className="text-xs text-muted">
-            Overview of expenses by category for {group.name}:
-          </p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {expenses.map((e: Expense) => (
-              <div
-                key={e.id}
-                className="p-3.5 rounded-xl bg-bg border border-border flex items-center justify-between text-xs"
-              >
-                <div>
-                  <span className="font-semibold text-text block">{e.description}</span>
-                  <span className="text-muted">{t(`categories.${e.category}`)}</span>
-                </div>
-                <span className="font-mono font-bold text-text">
-                  {formatCurrency(e.amountPaise / 100)}
-                </span>
-              </div>
-            ))}
+        <div className="p-6 rounded-3xl bg-card border border-border shadow-soft space-y-5">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-base font-bold text-text">{t('group.insightsTab')}</h3>
+              <p className="text-xs text-muted">
+                Spending breakdown by category for {group.name} (excluding settlements):
+              </p>
+            </div>
+            <span className="text-xs font-mono font-bold text-primary">
+              Total: {formatCurrency(paiseToRupees(expenses.filter((e) => !e.description.toLowerCase().startsWith('settlement:')).reduce((s, e) => s + e.amountPaise, 0)))}
+            </span>
           </div>
+
+          {(() => {
+            const nonSettlements = expenses.filter((e) => !e.description.toLowerCase().startsWith('settlement:'));
+            const byCategory: Record<string, number> = {};
+            let totalCatPaise = 0;
+            nonSettlements.forEach((e) => {
+              byCategory[e.category] = (byCategory[e.category] || 0) + e.amountPaise;
+              totalCatPaise += e.amountPaise;
+            });
+            const entries = Object.entries(byCategory).sort(([, a], [, b]) => b - a);
+            if (entries.length === 0) {
+              return (
+                <p className="text-xs text-muted py-6 text-center">
+                  No category spending recorded yet for this group.
+                </p>
+              );
+            }
+            return (
+              <div className="space-y-3">
+                {entries.map(([cat, paise]) => {
+                  const pct = totalCatPaise > 0 ? Math.round((paise / totalCatPaise) * 100) : 0;
+                  return (
+                    <div key={cat} className="p-3.5 rounded-xl bg-bg border border-border space-y-2 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-text">{t(`categories.${cat}`)}</span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-muted">{pct}%</span>
+                          <span className="font-mono font-bold text-text">
+                            {formatCurrency(paise / 100)}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="h-2 w-full rounded-full bg-card border border-border overflow-hidden">
+                        <div className="h-full bg-primary rounded-full" style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()}
         </div>
       )}
 
@@ -462,24 +498,28 @@ export const GroupPage: React.FC = () => {
       </button>
 
       {/* Add Expense Modal */}
-      <AddExpenseModal
-        group={group}
-        isOpen={isAddExpenseOpen}
-        onClose={() => setIsAddExpenseOpen(false)}
-        onExpenseAdded={() => {
-          setRefreshKey((k) => k + 1);
-        }}
-      />
+      {isAddExpenseOpen && (
+        <AddExpenseModal
+          group={group}
+          isOpen={isAddExpenseOpen}
+          onClose={() => setIsAddExpenseOpen(false)}
+          onExpenseAdded={() => {
+            setRefreshKey((k) => k + 1);
+          }}
+        />
+      )}
 
       {/* Manage Members Modal */}
-      <ManageMembersModal
-        group={group}
-        isOpen={isManageMembersOpen}
-        onClose={() => setIsManageMembersOpen(false)}
-        onGroupUpdated={() => {
-          setRefreshKey((k) => k + 1);
-        }}
-      />
+      {isManageMembersOpen && (
+        <ManageMembersModal
+          group={group}
+          isOpen={isManageMembersOpen}
+          onClose={() => setIsManageMembersOpen(false)}
+          onGroupUpdated={() => {
+            setRefreshKey((k) => k + 1);
+          }}
+        />
+      )}
     </div>
   );
 };

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import confetti from 'canvas-confetti';
 import {
@@ -48,6 +48,7 @@ export const DashboardPage: React.FC = () => {
 
   // UPI QR Modal state
   const [showQrModal, setShowQrModal] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   // Keyboard accessibility
   useEffect(() => {
@@ -63,8 +64,7 @@ export const DashboardPage: React.FC = () => {
   }, []);
 
   if (!user) {
-    navigate('/login');
-    return null;
+    return <Navigate to="/login" replace />;
   }
 
   const groups = api.getGroups();
@@ -83,8 +83,8 @@ export const DashboardPage: React.FC = () => {
     const gExpenses = allExpenses.filter((e) => e.groupId === g.id);
     const simplified = simplifyDebts(gExpenses, g.members);
     simplified.forEach((tx) => {
-      const isUserPayer = tx.fromUserName.toLowerCase().includes(user.name.toLowerCase().split(' ')[0]) || tx.fromUserId === user.id;
-      const isUserReceiver = tx.toUserName.toLowerCase().includes(user.name.toLowerCase().split(' ')[0]) || tx.toUserId === user.id;
+      const isUserPayer = tx.fromUserId === user.id;
+      const isUserReceiver = tx.toUserId === user.id;
       if (isUserPayer || isUserReceiver) {
         directTransfers.push({
           from: tx.fromUserName,
@@ -159,6 +159,7 @@ export const DashboardPage: React.FC = () => {
 
     setQuickPromptSuccess(`Added ₹${amount} expense to ${targetGroup.name}!`);
     setQuickPrompt('');
+    setRefreshKey((k) => k + 1);
     setTimeout(() => setQuickPromptSuccess(null), 3500);
   };
 
@@ -183,7 +184,7 @@ export const DashboardPage: React.FC = () => {
   });
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-200 max-w-7xl mx-auto">
+    <div key={refreshKey} className="space-y-8 max-w-7xl mx-auto">
       {/* 1. EXECUTIVE HEADER: Greeting & Primary Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-border">
         <div>
@@ -229,9 +230,9 @@ export const DashboardPage: React.FC = () => {
       </div>
 
       {/* 2. THREE SOLID EXECUTIVE BALANCE METRIC CARDS */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div id="tour-summary-cards" className="grid grid-cols-1 md:grid-cols-3 gap-5">
         {/* Card 1: You are owed */}
-        <div className="p-6 rounded-2xl bg-card border border-border shadow-xs hover:border-emerald-500/40 transition-colors space-y-2">
+        <div className="p-6 rounded-2xl bg-card border border-border shadow-sm hover:border-emerald-500/40 transition-colors space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs uppercase font-extrabold tracking-wider text-muted">
               You are owed
@@ -334,7 +335,7 @@ export const DashboardPage: React.FC = () => {
       {/* 4. TWO-COLUMN EXECUTIVE MASTER ARCHITECTURE */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* LEFT COLUMN (65% / 8 cols): Circles & Active Groups */}
-        <div className="lg:col-span-8 space-y-5">
+        <div id="tour-groups-section" className="lg:col-span-8 space-y-5">
           {/* Group Header & Search/Filter Controls */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2">
@@ -346,7 +347,7 @@ export const DashboardPage: React.FC = () => {
             </div>
 
             {/* Filter pills & search */}
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-muted absolute left-2.5 top-1/2 -translate-y-1/2" />
                 <input
@@ -354,18 +355,18 @@ export const DashboardPage: React.FC = () => {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Filter groups..."
-                  className="pl-8 pr-3 py-1.5 rounded-lg border border-border bg-bg text-xs font-medium focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="pl-8 pr-3 py-1.5 rounded-lg border border-border bg-bg text-xs font-medium focus:outline-none focus:ring-1 focus:ring-primary w-36 sm:w-44"
                 />
               </div>
 
-              <div className="flex items-center gap-1 bg-bg p-1 rounded-lg border border-border">
-                {['All', 'Trip', 'Apartment'].map((cat) => (
+              <div className="flex flex-wrap items-center gap-1 bg-bg p-1 rounded-lg border border-border">
+                {['All', 'Trip', 'Apartment', 'Work', 'Other'].map((cat) => (
                   <button
                     key={cat}
                     onClick={() => setCategoryFilter(cat)}
                     className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors ${
                       categoryFilter === cat
-                        ? 'bg-card text-primary shadow-xs'
+                        ? 'bg-card text-primary shadow-sm'
                         : 'text-muted hover:text-text'
                     }`}
                   >
@@ -650,10 +651,12 @@ export const DashboardPage: React.FC = () => {
       {isAddExpenseOpen && selectedGroupForExpense && (
         <AddExpenseModal
           group={selectedGroupForExpense}
+          availableGroups={groups}
           isOpen={isAddExpenseOpen}
           onClose={() => setIsAddExpenseOpen(false)}
           onExpenseAdded={() => {
             setIsAddExpenseOpen(false);
+            setRefreshKey((k) => k + 1);
           }}
         />
       )}

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { calculateSplits } from '../splitCalculator';
-import { simplifyDebts, calculateBalances } from '../balanceUtils';
-import { type Expense, type User } from '../../api/mockData';
+import { simplifyDebts, calculateBalances, getUserOverallBalance } from '../balanceUtils';
+import { type Expense, type Group, type User } from '../../api/mockData';
 
 describe('splitCalculator - Exact Paise and Fair Distribution', () => {
   it('splits ₹100.00 (10000 paise) equally among 3 users with exact paise conservation', () => {
@@ -100,6 +100,26 @@ describe('splitCalculator - Exact Paise and Fair Distribution', () => {
     expect(result.isValid).toBe(true);
     const sum = result.splits.reduce((acc, s) => acc + s.amountPaise, 0);
     expect(sum).toBe(10003); // Total must match down to the exact single paise
+  });
+
+  it('respects explicit 0 shares instead of defaulting 0 to 1', () => {
+    const result = calculateSplits(10000, ['u1', 'u2', 'u3'], 'shares', {
+      u1: 3,
+      u2: 0,
+      u3: 1,
+    });
+
+    expect(result.isValid).toBe(true);
+    expect(result.splits.find((s) => s.userId === 'u2')?.amountPaise).toBe(0);
+    expect(result.splits.find((s) => s.userId === 'u1')?.amountPaise).toBe(7500);
+    expect(result.splits.find((s) => s.userId === 'u3')?.amountPaise).toBe(2500);
+  });
+
+  it('returns invalid safely when total amount is 0, negative, or NaN', () => {
+    expect(calculateSplits(0, ['u1', 'u2'], 'equal').isValid).toBe(false);
+    expect(calculateSplits(-500, ['u1', 'u2'], 'equal').isValid).toBe(false);
+    expect(calculateSplits(Number.NaN, ['u1', 'u2'], 'equal').isValid).toBe(false);
+    expect(calculateSplits(1000, ['u1', 'u2'], 'shares', { u1: 0, u2: 0 }).isValid).toBe(false);
   });
 });
 
@@ -283,5 +303,77 @@ describe('simplifyDebts - Algorithm and Edge Cases', () => {
     expect(simplified[0].fromUserId).toBe('u2');
     expect(simplified[0].toUserId).toBe('u3');
     expect(simplified[0].amountPaise).toBe(60000);
+  });
+
+  it('does not drop sub-50 paise debts in simplifyDebts so single-paise accuracy holds', () => {
+    const expenses: Expense[] = [
+      {
+        id: 'e_small',
+        groupId: 'g1',
+        description: 'Candy Split',
+        amountPaise: 90, // ₹0.90 paid by Charlie, split 3 ways (30p each)
+        category: 'Food',
+        date: '2026-12-01',
+        paidBy: [{ userId: 'u3', amountPaise: 90 }],
+        splits: [
+          { userId: 'u1', amountPaise: 30 },
+          { userId: 'u2', amountPaise: 30 },
+          { userId: 'u3', amountPaise: 30 },
+        ],
+        splitType: 'equal',
+        createdAt: '2026-12-01T10:00:00Z',
+      },
+    ];
+
+    const simplified = simplifyDebts(expenses, threeUsers);
+    const totalSettled = simplified.reduce((acc, tx) => acc + tx.amountPaise, 0);
+    expect(simplified).toHaveLength(2);
+    expect(totalSettled).toBe(60);
+  });
+
+  it('computes getUserOverallBalance accurately across multiple groups', () => {
+    const groups: Group[] = [
+      { id: 'g1', name: 'Trip', category: 'Trip', members: threeUsers, createdAt: '', currency: 'INR' },
+      { id: 'g2', name: 'Flat', category: 'Apartment', members: threeUsers, createdAt: '', currency: 'INR' },
+    ];
+    const expenses: Expense[] = [
+      {
+        id: 'eg1',
+        groupId: 'g1',
+        description: 'Cab',
+        amountPaise: 30000,
+        category: 'Transport',
+        date: '2026-12-01',
+        paidBy: [{ userId: 'u1', amountPaise: 30000 }],
+        splits: [
+          { userId: 'u1', amountPaise: 10000 },
+          { userId: 'u2', amountPaise: 10000 },
+          { userId: 'u3', amountPaise: 10000 },
+        ],
+        splitType: 'equal',
+        createdAt: '',
+      },
+      {
+        id: 'eg2',
+        groupId: 'g2',
+        description: 'Wifi',
+        amountPaise: 15000,
+        category: 'Utilities',
+        date: '2026-12-01',
+        paidBy: [{ userId: 'u2', amountPaise: 15000 }],
+        splits: [
+          { userId: 'u1', amountPaise: 5000 },
+          { userId: 'u2', amountPaise: 5000 },
+          { userId: 'u3', amountPaise: 5000 },
+        ],
+        splitType: 'equal',
+        createdAt: '',
+      },
+    ];
+
+    const overallU1 = getUserOverallBalance('u1', expenses, groups);
+    expect(overallU1.totalOwedPaise).toBe(20000);
+    expect(overallU1.totalOwePaise).toBe(5000);
+    expect(overallU1.netPaise).toBe(15000);
   });
 });

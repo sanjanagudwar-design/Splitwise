@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import {
   PieChart as PieChartIcon,
   TrendingUp,
@@ -26,35 +26,45 @@ import { useAuth } from '../context/AuthContext';
 import { formatCurrency, paiseToRupees } from '../lib/formatters';
 
 const CATEGORY_COLORS: Record<string, string> = {
-  Food: '#4F46E5', // indigo
-  Transport: '#06B6D4', // cyan
-  Utilities: '#F59E0B', // amber
-  Entertainment: '#EC4899', // pink
-  Groceries: '#10B981', // emerald
-  Shopping: '#8B5CF6', // purple
-  Travel: '#3B82F6', // blue
-  General: '#6B7280', // gray
+  Food: '#0F766E',         // Forest Teal
+  Transport: '#0284C7',    // Ocean Blue
+  Utilities: '#D97706',    // Warm Amber
+  Entertainment: '#EA580C',// Coral Orange
+  Groceries: '#16A34A',    // Emerald Green
+  Shopping: '#7C3AED',     // Violet
+  Travel: '#0D9488',       // Deep Cyan-Teal
+  General: '#64748B',      // Slate
 };
+
+function formatMonthLabel(monthKey: string): string {
+  const [yearStr, monthStr] = monthKey.split('-');
+  const year = Number(yearStr);
+  const month = Number(monthStr);
+  if (!year || !month) return monthKey;
+  return new Intl.DateTimeFormat('en-IN', { month: 'short', year: '2-digit' }).format(
+    new Date(year, month - 1, 1)
+  );
+}
 
 export const InsightsPage: React.FC = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const navigate = useNavigate();
 
   const [selectedGroupId, setSelectedGroupId] = useState<string>('all');
 
   if (!user) {
-    navigate('/login');
-    return null;
+    return <Navigate to="/login" replace />;
   }
 
   const groups = api.getGroups();
   const allExpenses = api.getExpenses();
 
-  const filteredExpenses =
+  // Exclude settlement transfers so repayments don't inflate actual spending analytics
+  const filteredExpenses = (
     selectedGroupId === 'all'
       ? allExpenses
-      : allExpenses.filter((e) => e.groupId === selectedGroupId);
+      : allExpenses.filter((e) => e.groupId === selectedGroupId)
+  ).filter((e) => !e.description.toLowerCase().startsWith('settlement:'));
 
   // 1. Calculate spending by category
   const categoryTotals: Record<string, number> = {};
@@ -65,31 +75,28 @@ export const InsightsPage: React.FC = () => {
   const categoryData = Object.entries(categoryTotals).map(([cat, paise]) => ({
     name: t(`categories.${cat}`) || cat,
     value: Math.round(paiseToRupees(paise)),
-    color: CATEGORY_COLORS[cat] || '#4F46E5',
+    color: CATEGORY_COLORS[cat] || '#0F766E',
     categoryKey: cat,
   }));
 
   // 2. Calculate monthly spending trends
   const monthlyTotals: Record<string, number> = {};
   filteredExpenses.forEach((e) => {
-    const monthKey = e.date.slice(0, 7); // '2026-11'
+    const monthKey = e.date.slice(0, 7);
     monthlyTotals[monthKey] = (monthlyTotals[monthKey] || 0) + e.amountPaise;
   });
-
-  const monthNames: Record<string, string> = {
-    '2026-08': 'Aug',
-    '2026-09': 'Sep',
-    '2026-10': 'Oct',
-    '2026-11': 'Nov',
-    '2026-12': 'Dec',
-  };
 
   const monthlyData = Object.entries(monthlyTotals)
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([mKey, paise]) => ({
-      month: monthNames[mKey] || mKey,
+      month: formatMonthLabel(mKey),
       amount: Math.round(paiseToRupees(paise)),
     }));
+
+  const peakMonth = monthlyData.reduce<{ month: string; amount: number } | null>(
+    (best, cur) => (!best || cur.amount > best.amount ? cur : best),
+    null
+  );
 
   const totalPaise = filteredExpenses.reduce((sum, e) => sum + e.amountPaise, 0);
 
@@ -286,7 +293,9 @@ export const InsightsPage: React.FC = () => {
           </div>
 
           <div className="p-3 rounded-2xl bg-bg border border-border text-xs text-muted leading-relaxed">
-            Monthly spend peaked during the group Goa trip in November with Airbnb villa and restaurant bills.
+            {peakMonth
+              ? `Peak spending was in ${peakMonth.month} (${formatCurrency(peakMonth.amount)}), with ${t(`categories.${topCategory}`) || topCategory} as the largest category.`
+              : 'Add expenses to visualize monthly spending trends.'}
           </div>
         </div>
       </div>

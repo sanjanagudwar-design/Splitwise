@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import {
   User as UserIcon,
   QrCode,
@@ -8,6 +8,7 @@ import {
   Palette,
   CheckCircle,
   Save,
+  AlertCircle,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -16,24 +17,33 @@ export const ProfilePage: React.FC = () => {
   const { t, i18n } = useTranslation();
   const { user, updateUser } = useAuth();
   const { theme, setTheme } = useTheme();
-  const navigate = useNavigate();
 
-  if (!user) {
-    navigate('/login');
-    return null;
-  }
-
-  const [name, setName] = useState(user.name);
-  const [upiId, setUpiId] = useState(user.upiId || '');
+  const [name, setName] = useState(user?.name || '');
+  const [upiId, setUpiId] = useState(user?.upiId || '');
   const [selectedLanguage, setSelectedLanguage] = useState(i18n.language);
   const [selectedTheme, setSelectedTheme] = useState(theme);
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [upiError, setUpiError] = useState<string | null>(null);
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanName = name.trim();
+    const cleanUpi = upiId.trim();
+    if (!cleanName) return;
+
+    if (cleanUpi && !/^[a-zA-Z0-9._-]+@[a-zA-Z0-9]+$/.test(cleanUpi)) {
+      setUpiError('Please enter a valid UPI ID (e.g. name@okaxis or name@oksbi).');
+      return;
+    }
+
+    setUpiError(null);
     updateUser({
-      name: name.trim(),
-      upiId: upiId.trim(),
+      name: cleanName,
+      upiId: cleanUpi || undefined,
     });
 
     if (selectedLanguage !== i18n.language) {
@@ -107,11 +117,21 @@ export const ProfilePage: React.FC = () => {
               <input
                 type="text"
                 value={upiId}
-                onChange={(e) => setUpiId(e.target.value)}
+                onChange={(e) => {
+                  setUpiId(e.target.value);
+                  if (upiError) setUpiError(null);
+                }}
                 placeholder={t('profile.upiPlaceholder')}
                 className="w-full px-4 py-2.5 rounded-xl border border-border bg-bg text-text text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/40"
               />
-              <p className="text-xs text-muted mt-1">{t('profile.upiHelp')}</p>
+              {upiError ? (
+                <p className="text-xs text-danger mt-1 flex items-center gap-1 font-medium">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{upiError}</span>
+                </p>
+              ) : (
+                <p className="text-xs text-muted mt-1">{t('profile.upiHelp')}</p>
+              )}
             </div>
           </div>
         </div>

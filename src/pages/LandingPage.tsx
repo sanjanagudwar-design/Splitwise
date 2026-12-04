@@ -34,52 +34,55 @@ export const LandingPage: React.FC = () => {
       particleCount: 80,
       spread: 60,
       origin: { y: 0.7 },
-      colors: ['#0E9594', '#F2542D', '#F5DFBB', '#127475'],
+      colors: ['#0F766E', '#16A34A', '#EA580C', '#0D9488'],
     });
     setShowSimulatedQr(true);
   };
 
   // Live member breakdown calculation for interactive sandbox
   const members = [
-    { name: 'Rahul (You)', upi: 'rahul@okaxis', pct: 40 },
+    { name: 'Rahul (You)', upi: 'rahul.sharma@okaxis', pct: 40 },
     { name: 'Priya', upi: 'priya@okhdfcbank', pct: 30 },
     { name: 'Amit', upi: 'amit@oksbi', pct: 30 },
   ];
 
   const calculateMemberShare = (index: number) => {
+    const safeBill = Number.isFinite(billAmount) && billAmount > 0 ? billAmount : 0;
+    const totalPaise = Math.round(safeBill * 100);
     if (activeSplitType === 'equal') {
-      const base = Math.floor((billAmount * 100) / 3);
-      const rem = (billAmount * 100) % 3;
+      const base = Math.floor(totalPaise / 3);
+      const rem = totalPaise % 3;
       return ((base + (index < rem ? 1 : 0)) / 100).toFixed(2);
     }
     if (activeSplitType === 'percentage') {
-      return ((billAmount * members[index].pct) / 100).toFixed(2);
+      const s0 = Math.floor((totalPaise * 40) / 100);
+      const s1 = Math.floor((totalPaise * 30) / 100);
+      const s2 = totalPaise - s0 - s1;
+      const shares = [s0, s1, s2];
+      return ((shares[index] || 0) / 100).toFixed(2);
     }
-    // exact mock
-    const exactShares = [500, 400, billAmount - 900];
-    return Math.max(0, exactShares[index] || 0).toFixed(2);
+    // exact mode: 42% / 33% / remainder exact rupees so shares always sum to billAmount
+    const e0 = Math.round(totalPaise * 0.42);
+    const e1 = Math.round(totalPaise * 0.33);
+    const e2 = Math.max(0, totalPaise - e0 - e1);
+    const exactShares = [e0, e1, e2];
+    return ((exactShares[index] || 0) / 100).toFixed(2);
   };
 
   return (
-    <div className="relative space-y-20 sm:space-y-32 py-8 animate-in fade-in duration-300">
-      {/* Ambient Lighting Orbs */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-[550px] bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,rgba(14,149,148,0.22),transparent_70%)] pointer-events-none" />
-      <div className="absolute top-96 right-10 w-72 h-72 rounded-full bg-[#F2542D]/15 blur-3xl pointer-events-none" />
-      <div className="absolute top-64 left-10 w-72 h-72 rounded-full bg-[#0E9594]/15 blur-3xl pointer-events-none" />
-
+    <div className="relative space-y-20 sm:space-y-28 py-8">
       {/* 1. HERO SECTION */}
       <div className="relative text-center max-w-4xl mx-auto space-y-6 pt-4 sm:pt-8 px-4">
-        {/* Shimmering Badge */}
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#0E9594]/10 border border-[#0E9594]/30 text-[#0E9594] text-xs font-black shadow-sm backdrop-blur-md hover:scale-105 transition-transform cursor-default">
-          <Sparkles className="w-4 h-4 text-[#F2542D] animate-spin" style={{ animationDuration: '4s' }} />
-          <span>India's Smartest Expense Splitting Experience</span>
-          <span className="w-1.5 h-1.5 rounded-full bg-[#F2542D]" />
+        {/* Badge */}
+        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/25 text-primary text-xs font-bold shadow-sm cursor-default">
+          <Sparkles className="w-4 h-4 text-accent" />
+          <span>India&apos;s Smartest Expense Splitting Experience</span>
         </div>
 
         {/* Primary Punchy Title */}
         <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black text-text tracking-tight leading-[1.1]">
           Split expenses.{' '}
-          <span className="bg-gradient-to-r from-[#0E9594] via-[#127475] to-[#F2542D] bg-clip-text text-transparent">
+          <span className="text-primary">
             Stay even.
           </span>
         </h1>
@@ -253,11 +256,11 @@ export const LandingPage: React.FC = () => {
 
             {/* Simulated UPI QR Modal Popup inside the sandbox */}
             {showSimulatedQr && (
-              <div className="p-6 rounded-3xl bg-primary/5 border border-primary/20 flex flex-col sm:flex-row items-center justify-between gap-6 animate-in zoom-in-95 duration-200">
+              <div className="p-6 rounded-3xl bg-primary/5 border border-primary/20 flex flex-col sm:flex-row items-center justify-between gap-6">
                 <div className="flex items-center gap-5">
                   <div className="p-3 rounded-2xl bg-white shadow-md shrink-0">
                     <QRCodeSVG
-                      value={`upi://pay?pa=priya@okhdfcbank&pn=Priya&am=${calculateMemberShare(1)}&cu=INR`}
+                      value={`upi://pay?pa=rahul.sharma@okaxis&pn=Rahul%20Sharma&am=${calculateMemberShare(1)}&cu=INR&tn=${encodeURIComponent('Evenly Sandbox Dinner')}`}
                       size={96}
                     />
                   </div>
@@ -266,10 +269,10 @@ export const LandingPage: React.FC = () => {
                       <CheckCircle2 className="w-3.5 h-3.5" /> Instant Zero-Fee Settlement
                     </span>
                     <h4 className="text-base font-black text-text">
-                      Scan with Google Pay, PhonePe, or Paytm
+                      Priya pays Rahul ₹{calculateMemberShare(1)} via GPay, PhonePe, or Paytm
                     </h4>
                     <p className="text-xs text-muted">
-                      Recipient receives exact ₹{calculateMemberShare(1)} instantly with 0 transaction fees.
+                      Rahul receives exact ₹{calculateMemberShare(1)} instantly at rahul.sharma@okaxis with 0 fees.
                     </p>
                   </div>
                 </div>
@@ -392,21 +395,17 @@ export const LandingPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 5. HIGH-VIBE FINAL CTA */}
+      {/* 5. EXECUTIVE FINAL CTA */}
       <div className="relative max-w-5xl mx-auto px-4">
-        <div className="p-8 sm:p-14 rounded-3xl bg-gradient-to-tr from-[#127475] via-[#0E9594] to-[#562C2C] text-white text-center space-y-6 shadow-2xl relative overflow-hidden">
-          {/* Subtle geometric circles */}
-          <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-white/10 blur-xl pointer-events-none" />
-          <div className="absolute -bottom-12 -left-12 w-48 h-48 rounded-full bg-black/10 blur-xl pointer-events-none" />
-
+        <div className="p-8 sm:p-14 rounded-3xl bg-[#0B1120] border border-slate-800 text-white text-center space-y-6 shadow-2xl relative overflow-hidden">
           <div className="relative space-y-3 max-w-2xl mx-auto">
-            <span className="text-xs uppercase font-extrabold tracking-widest text-[#F5DFBB]">
+            <span className="text-xs uppercase font-extrabold tracking-widest text-emerald-400">
               खर्च वाटा. समतोल राहा. • Split expenses. Stay even.
             </span>
             <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-white">
               Ready to never argue about money again?
             </h2>
-            <p className="text-sm sm:text-base text-[#F5DFBB]/90 leading-relaxed font-medium">
+            <p className="text-sm sm:text-base text-slate-300 leading-relaxed font-medium">
               Join thousands of Indian roommates, travel buddies, and friends splitting bills equitably with zero friction.
             </p>
           </div>
@@ -414,13 +413,13 @@ export const LandingPage: React.FC = () => {
           <div className="relative flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-2">
             <Link
               to="/signup"
-              className="w-full sm:w-auto py-3.5 px-8 rounded-2xl bg-white text-[#127475] font-black text-sm shadow-xl hover:bg-slate-50 transition-all hover:scale-105"
+              className="w-full sm:w-auto py-3.5 px-8 rounded-2xl bg-[#0F766E] hover:bg-[#115E59] text-white font-black text-sm shadow-xl transition-all"
             >
               Create Free Account
             </Link>
             <button
               onClick={handleDemoClick}
-              className="w-full sm:w-auto py-3.5 px-8 rounded-2xl bg-white/10 border border-white/20 text-white font-bold text-sm hover:bg-white/20 transition-colors"
+              className="w-full sm:w-auto py-3.5 px-8 rounded-2xl bg-slate-800 border border-slate-700 text-white font-bold text-sm hover:bg-slate-700 transition-colors"
             >
               Explore With Seeded Data
             </button>

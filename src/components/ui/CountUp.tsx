@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { formatCurrency } from '../../lib/formatters';
 
 interface CountUpProps {
@@ -15,10 +15,12 @@ export const CountUp: React.FC<CountUpProps> = ({
   prefix = '',
 }) => {
   const [displayValue, setDisplayValue] = useState(0);
+  const currentRef = useRef(0);
 
   useEffect(() => {
     let startTimestamp: number | null = null;
-    const startVal = displayValue;
+    let rafId: number | null = null;
+    const startVal = currentRef.current;
     const targetVal = value;
 
     const step = (timestamp: number) => {
@@ -27,16 +29,23 @@ export const CountUp: React.FC<CountUpProps> = ({
       // ease-out cubic
       const easeProgress = 1 - Math.pow(1 - progress, 3);
       const current = startVal + (targetVal - startVal) * easeProgress;
+      currentRef.current = current;
       setDisplayValue(current);
 
       if (progress < 1) {
-        window.requestAnimationFrame(step);
+        rafId = window.requestAnimationFrame(step);
       } else {
+        currentRef.current = targetVal;
         setDisplayValue(targetVal);
       }
     };
 
-    window.requestAnimationFrame(step);
+    rafId = window.requestAnimationFrame(step);
+    return () => {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
+    };
   }, [value, durationMs]);
 
   return (

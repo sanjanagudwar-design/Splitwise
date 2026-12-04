@@ -99,12 +99,10 @@ export function simplifyDebts(expenses: Expense[], members: User[]): SimplifiedT
   const creditors: { userId: string; amountPaise: number }[] = [];
 
   Object.values(balances).forEach((b) => {
-    const net = Math.round(b.netPaise);
-    if (net < -50) {
-      // owes more than 50 paise
+    const net = Math.round(Number.isFinite(b.netPaise) ? b.netPaise : 0);
+    if (net < 0) {
       debtors.push({ userId: b.userId, amountPaise: Math.abs(net) });
-    } else if (net > 50) {
-      // is owed more than 50 paise
+    } else if (net > 0) {
       creditors.push({ userId: b.userId, amountPaise: net });
     }
   });

@@ -20,19 +20,27 @@ import { formatCurrency, rupeesToPaise } from '../../lib/formatters';
 
 interface AddExpenseModalProps {
   group: Group;
+  availableGroups?: Group[];
   isOpen: boolean;
   onClose: () => void;
   onExpenseAdded: (expense: Expense) => void;
 }
 
+const getTodayDate = () => new Date().toISOString().split('T')[0];
+
 export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
   group,
+  availableGroups,
   isOpen,
   onClose,
   onExpenseAdded,
 }) => {
   const { t } = useTranslation();
   const { user } = useAuth();
+
+  const [selectedGroupId, setSelectedGroupId] = useState<string>(group.id);
+  const activeGroup =
+    (availableGroups && availableGroups.find((g) => g.id === selectedGroupId)) || group;
 
   // Natural language query input
   const [smartPrompt, setSmartPrompt] = useState('');
@@ -42,7 +50,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
   const [description, setDescription] = useState('');
   const [amountRupees, setAmountRupees] = useState<string>('');
   const [category, setCategory] = useState<Expense['category']>('Food');
-  const [date, setDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState<string>(getTodayDate);
   const [notes, setNotes] = useState('');
   const [receiptName, setReceiptName] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -53,17 +61,37 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
   const [gstPercent, setGstPercent] = useState<number>(0);
   const [tipPercent, setTipPercent] = useState<number>(0);
 
-  // Payers: default to current user paying 100%
+  // Payers: default to current user (if in group) or first member paying 100%
+  const defaultPayerId =
+    user && activeGroup.members.some((m) => m.id === user.id)
+      ? user.id
+      : activeGroup.members[0]?.id || '';
   const [isMultiplePayers, setIsMultiplePayers] = useState(false);
-  const [singlePayerId, setSinglePayerId] = useState<string>(user?.id || group.members[0]?.id);
+  const [singlePayerId, setSinglePayerId] = useState<string>(defaultPayerId);
   const [customPayerAmounts, setCustomPayerAmounts] = useState<Record<string, number>>({});
 
   // Split participants: default to all members
   const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>(
-    group.members.map((m) => m.id)
+    activeGroup.members.map((m) => m.id)
   );
   const [splitType, setSplitType] = useState<'equal' | 'exact' | 'percentage' | 'shares'>('equal');
   const [customSplitValues, setCustomSplitValues] = useState<Record<string, number>>({});
+
+  // Update participants/default payer when user switches group inside modal
+  const handleGroupSwitch = (nextGroupId: string) => {
+    setSelectedGroupId(nextGroupId);
+    const nextGroup = availableGroups?.find((g) => g.id === nextGroupId);
+    if (nextGroup) {
+      const payer =
+        user && nextGroup.members.some((m) => m.id === user.id)
+          ? user.id
+          : nextGroup.members[0]?.id || '';
+      setSinglePayerId(payer);
+      setSelectedMemberIds(nextGroup.members.map((m) => m.id));
+      setCustomPayerAmounts({});
+      setCustomSplitValues({});
+    }
+  };
 
   // Keyboard accessibility: Close on Escape key
   useEffect(() => {
@@ -84,8 +112,8 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
 
   // Validate multiple payers sum
   const totalPaidByPayersPaise = isMultiplePayers
-    ? group.members.reduce(
-        (sum, m) => sum + rupeesToPaise(customPayerAmounts[m.id] || 0),
+    ? activeGroup.members.reduce(
+        (sum, m) => sum + rupeesToPaise(Math.max(0, customPayerAmounts[m.id] || 0)),
         0
       )
     : totalPaise;
@@ -131,13 +159,13 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
       }
 
       // Check matched group members
-      const matched = group.members.filter((m) =>
+      const matched = activeGroup.members.filter((m) =>
         lower.includes(m.name.toLowerCase().split(' ')[0])
       );
       if (matched.length > 0) {
-        // Ensure user is also included if "with" or "split"
+        const userInGroup = user && activeGroup.members.some((m) => m.id === user.id);
         const combined = new Set([
-          user?.id || '',
+          ...(userInGroup && user ? [user.id] : []),
           ...matched.map((m) => m.id),
         ]);
         setSelectedMemberIds(Array.from(combined).filter(Boolean));
@@ -199,16 +227,16 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
     if (!isMultiplePayers) {
       paidBy = [{ userId: singlePayerId, amountPaise: totalPaise }];
     } else {
-      paidBy = group.members
+      paidBy = activeGroup.members
         .filter((m) => (customPayerAmounts[m.id] || 0) > 0)
         .map((m) => ({
           userId: m.id,
-          amountPaise: rupeesToPaise(customPayerAmounts[m.id] || 0),
+          amountPaise: rupeesToPaise(Math.max(0, customPayerAmounts[m.id] || 0)),
         }));
     }
 
     const created = api.addExpense({
-      groupId: group.id,
+      groupId: activeGroup.id,
       description: cleanDesc,
       amountPaise: totalPaise,
       category,
@@ -236,8 +264,17 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200 overflow-y-auto">
-      <div className="w-full max-w-xl bg-card border border-border rounded-3xl shadow-2xl p-6 sm:p-8 my-8 max-h-[90vh] overflow-y-auto">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm overflow-y-auto"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('expense.addNew')}
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-xl bg-card border border-border rounded-3xl shadow-2xl p-6 sm:p-8 my-8 max-h-[90vh] overflow-y-auto"
+      >
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-border mb-5">
           <div className="flex items-center gap-2.5">
@@ -246,11 +283,27 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
             </div>
             <div>
               <h2 className="text-lg font-bold text-text">{t('expense.addNew')}</h2>
-              <p className="text-xs text-muted">{group.name}</p>
+              {availableGroups && availableGroups.length > 1 ? (
+                <select
+                  value={activeGroup.id}
+                  onChange={(e) => handleGroupSwitch(e.target.value)}
+                  className="mt-0.5 text-xs font-semibold text-primary bg-transparent border-b border-primary/30 focus:outline-none cursor-pointer"
+                >
+                  {availableGroups.map((g) => (
+                    <option key={g.id} value={g.id} className="bg-card text-text">
+                      {g.name}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <p className="text-xs text-muted">{activeGroup.name}</p>
+              )}
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label={t('common.close')}
             className="p-2 rounded-xl text-muted hover:text-text hover:bg-bg transition-colors"
           >
             <X className="w-5 h-5" />
@@ -347,6 +400,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
                   <label className="text-[10px] font-bold uppercase text-muted block mb-1">Pre-Tax Subtotal (₹)</label>
                   <input
                     type="number"
+                    min="0"
                     step="0.01"
                     value={baseAmount}
                     onChange={(e) => setBaseAmount(e.target.value)}
@@ -456,7 +510,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
 
             {!isMultiplePayers ? (
               <div className="flex flex-wrap gap-2">
-                {group.members.map((m) => (
+                {activeGroup.members.map((m) => (
                   <button
                     key={m.id}
                     type="button"
@@ -482,7 +536,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
                   Specify how much each person paid towards the total:
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {group.members.map((m) => (
+                  {activeGroup.members.map((m) => (
                     <div
                       key={m.id}
                       className="flex items-center justify-between p-2 rounded-xl bg-card border border-border text-xs"
@@ -492,12 +546,14 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
                         <span className="text-muted">₹</span>
                         <input
                           type="number"
+                          min="0"
+                          step="0.01"
                           placeholder="0"
                           value={customPayerAmounts[m.id] || ''}
                           onChange={(e) =>
                             setCustomPayerAmounts({
                               ...customPayerAmounts,
-                              [m.id]: parseFloat(e.target.value) || 0,
+                              [m.id]: Math.max(0, parseFloat(e.target.value) || 0),
                             })
                           }
                           className="w-20 px-2 py-1 rounded-lg border border-border bg-bg text-right font-mono font-semibold"
@@ -530,7 +586,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
               </label>
               <button
                 type="button"
-                onClick={() => setSelectedMemberIds(group.members.map((m) => m.id))}
+                onClick={() => setSelectedMemberIds(activeGroup.members.map((m) => m.id))}
                 className="text-[11px] text-primary hover:underline font-semibold"
               >
                 Select All
@@ -538,7 +594,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
             </div>
 
             <div className="flex flex-wrap gap-2">
-              {group.members.map((m) => {
+              {activeGroup.members.map((m) => {
                 const isSelected = selectedMemberIds.includes(m.id);
                 return (
                   <button
@@ -601,7 +657,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
             </span>
 
             <div className="divide-y divide-border">
-              {group.members
+              {activeGroup.members
                 .filter((m) => selectedMemberIds.includes(m.id))
                 .map((m) => {
                   const split = splitResult.splits.find((s) => s.userId === m.id);
@@ -630,11 +686,13 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
                             <span className="text-muted">₹</span>
                             <input
                               type="number"
+                              min="0"
+                              step="0.01"
                               value={customSplitValues[m.id] ? customSplitValues[m.id] / 100 : ''}
                               onChange={(e) =>
                                 setCustomSplitValues({
                                   ...customSplitValues,
-                                  [m.id]: rupeesToPaise(parseFloat(e.target.value) || 0),
+                                  [m.id]: Math.max(0, rupeesToPaise(parseFloat(e.target.value) || 0)),
                                 })
                               }
                               placeholder="0"
@@ -646,11 +704,14 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
                           <div className="flex items-center gap-1">
                             <input
                               type="number"
-                              value={customSplitValues[m.id] || ''}
+                              min="0"
+                              max="100"
+                              step="0.1"
+                              value={customSplitValues[m.id] ?? ''}
                               onChange={(e) =>
                                 setCustomSplitValues({
                                   ...customSplitValues,
-                                  [m.id]: parseFloat(e.target.value) || 0,
+                                  [m.id]: Math.max(0, parseFloat(e.target.value) || 0),
                                 })
                               }
                               placeholder="0"
@@ -663,14 +724,15 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
                           <div className="flex items-center gap-1">
                             <input
                               type="number"
-                              min="1"
-                              value={customSplitValues[m.id] || 1}
-                              onChange={(e) =>
+                              min="0"
+                              value={customSplitValues[m.id] ?? 1}
+                              onChange={(e) => {
+                                const parsed = parseInt(e.target.value, 10);
                                 setCustomSplitValues({
                                   ...customSplitValues,
-                                  [m.id]: parseInt(e.target.value, 10) || 1,
-                                })
-                              }
+                                  [m.id]: Number.isNaN(parsed) ? 0 : Math.max(0, parsed),
+                                });
+                              }}
                               className="w-14 px-2 py-1 rounded border border-border bg-bg text-center font-mono"
                             />
                             <span className="text-muted">share(s)</span>

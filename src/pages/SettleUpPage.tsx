@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import confetti from 'canvas-confetti';
 import {
@@ -26,7 +26,6 @@ type GroupedTransaction = SimplifiedTransaction & { groupId: string; groupName: 
 export const SettleUpPage: React.FC = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const navigate = useNavigate();
 
   const [selectedGroupId, setSelectedGroupId] = useState<string>('all');
   const [selectedTxForQr, setSelectedTxForQr] = useState<GroupedTransaction | null>(null);
@@ -51,8 +50,7 @@ export const SettleUpPage: React.FC = () => {
   }, []);
 
   if (!user) {
-    navigate('/login');
-    return null;
+    return <Navigate to="/login" replace />;
   }
 
   const groups = api.getGroups();
@@ -94,7 +92,7 @@ export const SettleUpPage: React.FC = () => {
       particleCount: 100,
       spread: 70,
       origin: { y: 0.6 },
-      colors: ['#4F46E5', '#06B6D4', '#16A34A', '#F59E0B'],
+      colors: ['#0F766E', '#16A34A', '#EA580C', '#0D9488'],
     });
 
     const receiptData = {

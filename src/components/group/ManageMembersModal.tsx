@@ -91,10 +91,13 @@ export const ManageMembersModal: React.FC<ManageMembersModalProps> = ({
   const handleQuickAddExisting = (contact: User) => {
     try {
       api.addMemberToGroup(group.id, {
+        id: contact.id,
         name: contact.name,
         email: contact.email,
         upiId: contact.upiId,
+        avatarColor: contact.avatarColor,
       });
+      setErrorMsg(null);
       setSuccessMsg(t('members.addedSuccess', { name: contact.name, group: group.name }));
       onGroupUpdated();
       setTimeout(() => setSuccessMsg(null), 3000);

@@ -16,8 +16,8 @@ export function calculateSplits(
   splitType: 'equal' | 'exact' | 'percentage' | 'shares',
   customValues: Record<string, number> = {} // exact amounts (in paise), or percentages (0-100), or share counts
 ): SplitCalculationResult {
-  if (memberIds.length === 0 || totalAmountPaise <= 0) {
-    return { splits: [], isValid: false, remainingPaise: totalAmountPaise };
+  if (memberIds.length === 0 || !Number.isFinite(totalAmountPaise) || totalAmountPaise <= 0) {
+    return { splits: [], isValid: false, remainingPaise: Number.isFinite(totalAmountPaise) ? totalAmountPaise : 0 };
   }
 
   const count = memberIds.length;
@@ -44,7 +44,8 @@ export function calculateSplits(
   if (splitType === 'exact') {
     let sumPaise = 0;
     const splits: SplitItem[] = memberIds.map((userId) => {
-      const amt = Math.max(0, Math.round(customValues[userId] || 0));
+      const raw = customValues[userId] ?? 0;
+      const amt = Number.isFinite(raw) ? Math.max(0, Math.round(raw)) : 0;
       sumPaise += amt;
       return {
         userId,
@@ -64,15 +65,17 @@ export function calculateSplits(
   if (splitType === 'percentage') {
     let totalPct = 0;
     memberIds.forEach((id) => {
-      totalPct += customValues[id] || 0;
+      const raw = customValues[id] ?? 0;
+      totalPct += Number.isFinite(raw) ? Math.max(0, raw) : 0;
     });
 
-    // Check if percentages add up to 100% (within 0.01 tolerance)
+    // Check if percentages add up to 100% (within 0.05 tolerance)
     const pctValid = Math.abs(totalPct - 100) < 0.05;
 
     let allocatedPaise = 0;
     const items = memberIds.map((userId) => {
-      const pct = customValues[userId] || 0;
+      const raw = customValues[userId] ?? 0;
+      const pct = Number.isFinite(raw) ? Math.max(0, raw) : 0;
       const amt = Math.floor((totalAmountPaise * pct) / 100);
       allocatedPaise += amt;
       return {
@@ -82,7 +85,7 @@ export function calculateSplits(
       };
     });
 
-    let remainder = totalAmountPaise - allocatedPaise;
+    const remainder = totalAmountPaise - allocatedPaise;
     // Fairly distribute remainder paise to the top percentage holders
     const sortedIndices = [...items.keys()].sort(
       (a, b) => (items[b].percentage || 0) - (items[a].percentage || 0)
@@ -105,7 +108,8 @@ export function calculateSplits(
   if (splitType === 'shares') {
     let totalShares = 0;
     memberIds.forEach((id) => {
-      totalShares += Math.max(0, customValues[id] || 1);
+      const raw = customValues[id] ?? 1;
+      totalShares += Number.isFinite(raw) ? Math.max(0, raw) : 0;
     });
 
     if (totalShares <= 0) {
@@ -114,7 +118,8 @@ export function calculateSplits(
 
     let allocatedPaise = 0;
     const items = memberIds.map((userId) => {
-      const shares = Math.max(0, customValues[userId] || 1);
+      const raw = customValues[userId] ?? 1;
+      const shares = Number.isFinite(raw) ? Math.max(0, raw) : 0;
       const amt = Math.floor((totalAmountPaise * shares) / totalShares);
       allocatedPaise += amt;
       return {
@@ -125,9 +130,11 @@ export function calculateSplits(
     });
 
     const remainder = totalAmountPaise - allocatedPaise;
-    // Distribute remainder paise sequentially
+    // Distribute remainder paise sequentially among participating (>0 share) members
+    const activeIndices = [...items.keys()].filter((idx) => (items[idx].shares || 0) > 0);
+    const targetIndices = activeIndices.length > 0 ? activeIndices : [...items.keys()];
     for (let i = 0; i < remainder; i++) {
-      items[i % count].amountPaise += 1;
+      items[targetIndices[i % targetIndices.length]].amountPaise += 1;
     }
 
     return {

@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { Logo } from '../ui/Logo';
 
+const CURRENT_YEAR = new Date().getFullYear();
+
 export const Footer: React.FC = () => {
   const { t } = useTranslation();
 
@@ -204,7 +206,7 @@ export const Footer: React.FC = () => {
           </div>
 
           <div>
-            &copy; {new Date().getFullYear()} Evenly Inc. All rights reserved. {t('brand.tagline')}
+            &copy; {CURRENT_YEAR} Evenly Inc. All rights reserved. {t('brand.tagline')}
           </div>
         </div>
       </div>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import {
   History as HistoryIcon,
   Search,
@@ -20,7 +20,6 @@ import { type Expense, type User } from '../api/mockData';
 export const HistoryPage: React.FC = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const navigate = useNavigate();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGroupId, setSelectedGroupId] = useState('all');
@@ -28,14 +27,15 @@ export const HistoryPage: React.FC = () => {
   const [exportNotice, setExportNotice] = useState(false);
 
   if (!user) {
-    navigate('/login');
-    return null;
+    return <Navigate to="/login" replace />;
   }
 
   const groups = api.getGroups();
   const allExpenses = api.getExpenses();
   const allUsers = api.getAllUsers();
   const userMap = new Map<string, User>(allUsers.map((u) => [u.id, u]));
+  groups.forEach((g) => g.members.forEach((m) => userMap.set(m.id, m)));
+  userMap.set(user.id, user);
 
   // Combine and sort chronologically
   interface LedgerItem {
@@ -108,16 +108,22 @@ export const HistoryPage: React.FC = () => {
     .reduce((sum, item) => sum + item.amountPaise, 0);
   const totalExpenseCount = filteredLedger.filter((i) => i.type === 'expense').length;
 
-  // 1-Click CSV Exporter
+  // 1-Click CSV Exporter (with formula injection sanitization & blob cleanup)
+  const escapeCsvCell = (val: string) => {
+    const safe = /^[=+\-@\t\r]/.test(val) ? `'${val}` : val;
+    return `"${safe.replace(/"/g, '""')}"`;
+  };
+
   const handleExportCSV = () => {
-    const headers = ['Date', 'Type', 'Description', 'Group', 'Amount (INR)', 'Paid By', 'Participants'];
+    const headers = ['Date', 'Type', 'Category', 'Description', 'Group', 'Amount (INR)', 'Paid By', 'Participants'];
     const rows = filteredLedger.map((item) => [
-      `"${item.date}"`,
-      `"${item.type === 'settlement' ? 'UPI Settlement' : 'Expense'}"`,
-      `"${item.title.replace(/"/g, '""')}"`,
-      `"${item.groupName.replace(/"/g, '""')}"`,
+      escapeCsvCell(item.date),
+      escapeCsvCell(item.type === 'settlement' ? 'UPI Settlement' : 'Expense'),
+      escapeCsvCell(item.category),
+      escapeCsvCell(item.title),
+      escapeCsvCell(item.groupName),
       (item.amountPaise / 100).toFixed(2),
-      `"${item.payerName}"`,
+      escapeCsvCell(item.payerName),
       item.splitCount,
     ]);
 
@@ -130,6 +136,7 @@ export const HistoryPage: React.FC = () => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
 
     setExportNotice(true);
     setTimeout(() => setExportNotice(false), 3000);
