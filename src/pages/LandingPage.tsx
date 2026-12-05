@@ -11,9 +11,12 @@ import {
   Check,
   X,
   IndianRupee,
+  Smartphone,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { QRCodeSVG } from 'qrcode.react';
+import { PhoneViewModal } from '../components/ui/PhoneViewModal';
+import { isInsidePhonePreview } from '../lib/phonePreview';
 
 export const LandingPage: React.FC = () => {
   const { demoLogin } = useAuth();
@@ -23,6 +26,8 @@ export const LandingPage: React.FC = () => {
   const [billAmount, setBillAmount] = useState<number>(1200);
   const [activeSplitType, setActiveSplitType] = useState<'equal' | 'exact' | 'percentage'>('equal');
   const [showSimulatedQr, setShowSimulatedQr] = useState<boolean>(false);
+  const [phoneViewOpen, setPhoneViewOpen] = useState<boolean>(false);
+  const inPhonePreview = isInsidePhonePreview();
 
   const handleDemoClick = () => {
     demoLogin();
@@ -108,6 +113,16 @@ export const LandingPage: React.FC = () => {
             <Zap className="w-4 h-4 text-accent" />
             <span>Try Live Interactive Demo</span>
           </button>
+          {!inPhonePreview && (
+            <button
+              type="button"
+              onClick={() => setPhoneViewOpen(true)}
+              className="hidden md:inline-flex py-3.5 px-6 rounded-xl border border-primary/30 bg-primary/5 hover:bg-primary/10 text-primary text-sm font-bold shadow-sm transition-all items-center justify-center gap-2"
+            >
+              <Smartphone className="w-4 h-4" />
+              <span>Android Phone View</span>
+            </button>
+          )}
         </div>
 
         {/* Micro-Trust Badges */}
@@ -426,6 +441,14 @@ export const LandingPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {!inPhonePreview && phoneViewOpen && (
+        <PhoneViewModal
+          isOpen={phoneViewOpen}
+          onClose={() => setPhoneViewOpen(false)}
+          initialHash="#/"
+        />
+      )}
     </div>
   );
 };

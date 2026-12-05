@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { HelpCircle, X, ChevronDown, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '../../context/AuthContext';
 
 export const HelpDrawer: React.FC<{ onReplayTour?: () => void }> = ({ onReplayTour }) => {
   const { t } = useTranslation();
+  const { isAuthenticated } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
@@ -32,7 +34,9 @@ export const HelpDrawer: React.FC<{ onReplayTour?: () => void }> = ({ onReplayTo
       {/* Floating "?" Button at bottom right */}
       <button
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 right-6 z-40 w-12 h-12 rounded-full bg-primary text-white shadow-lg hover:shadow-xl hover:scale-105 transition-all flex items-center justify-center focus:outline-none focus:ring-4 focus:ring-primary/30"
+        className={`fixed right-4 md:right-6 z-40 w-12 h-12 rounded-full bg-primary text-white shadow-lg hover:shadow-xl hover:scale-105 transition-all flex items-center justify-center focus:outline-none focus:ring-4 focus:ring-primary/30 ${
+          isAuthenticated ? 'bottom-20 md:bottom-6' : 'bottom-6'
+        }`}
         title={t('help.button')}
         aria-label={t('help.button')}
       >

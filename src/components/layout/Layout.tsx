@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
+import { MobileBottomNav } from './MobileBottomNav';
 import { HelpDrawer } from '../help/HelpDrawer';
 import { GuidedTour } from '../help/GuidedTour';
 import { useAuth } from '../../context/AuthContext';
@@ -34,9 +35,14 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   return (
     <div className="min-h-screen flex flex-col bg-bg text-text transition-colors duration-200 relative selection:bg-primary/20 selection:text-primary">
       <Navbar />
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 relative z-10">
+      <main
+        className={`flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 relative z-10 ${
+          isAuthenticated ? 'pb-24 md:pb-8' : ''
+        }`}
+      >
         {children}
       </main>
+      <MobileBottomNav />
       <HelpDrawer onReplayTour={handleReplayTour} />
       <GuidedTour run={runTour} onFinish={handleFinishTour} />
       <Footer />

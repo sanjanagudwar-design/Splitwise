@@ -14,10 +14,13 @@ import {
   CheckCircle2,
   AlertCircle,
   ShieldCheck,
+  Smartphone,
 } from 'lucide-react';
 import { Logo } from '../components/ui/Logo';
 import { LanguageSelector } from '../components/ui/LanguageSelector';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
+import { PhoneViewModal } from '../components/ui/PhoneViewModal';
+import { isInsidePhonePreview } from '../lib/phonePreview';
 import { useAuth } from '../context/AuthContext';
 
 const loginSchema = z.object({
@@ -52,6 +55,8 @@ export const AuthPage: React.FC = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [phoneViewOpen, setPhoneViewOpen] = useState(false);
+  const inPhonePreview = isInsidePhonePreview();
 
   // Forms
   const {
@@ -261,14 +266,44 @@ export const AuthPage: React.FC = () => {
 
       {/* RIGHT PANEL: Form, Controls, Tabs */}
       <div className="w-full lg:w-1/2 flex flex-col justify-between p-6 sm:p-10 lg:p-12 relative overflow-y-auto">
-        {/* Top Controls: Language & Theme */}
-        <div className="flex items-center justify-between mb-8">
+        {/* Top Controls: Phone View, Language & Theme */}
+        <div className="flex items-center justify-between mb-6">
           <div className="lg:hidden">
             <Logo size="md" />
           </div>
           <div className="flex items-center gap-2 ml-auto">
+            {!inPhonePreview && (
+              <button
+                type="button"
+                onClick={() => setPhoneViewOpen(true)}
+                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-card hover:bg-bg hover:border-primary/40 text-xs font-bold text-text transition-colors shadow-sm"
+                title="Open Android Phone View"
+              >
+                <Smartphone className="w-3.5 h-3.5 text-primary" />
+                <span>Phone View</span>
+              </button>
+            )}
             <LanguageSelector />
             <ThemeToggle />
+          </div>
+        </div>
+
+        {/* Compact Mobile Obsidian Hero Card */}
+        <div className="lg:hidden mb-6 p-4 rounded-2xl bg-[#0B1120] border border-slate-800 text-white space-y-2.5 shadow-md">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+              Live Ledger Preview
+            </span>
+            <span className="text-[10px] font-mono text-emerald-300 bg-emerald-950/70 px-2 py-0.5 rounded border border-emerald-800/60">
+              Zero Paise Loss
+            </span>
+          </div>
+          <p className="text-sm font-black leading-snug">
+            Split bills down to the paise. <span className="text-emerald-400">Settle in 1 UPI tap.</span>
+          </p>
+          <div className="flex items-center justify-between text-[11px] pt-1.5 border-t border-slate-800 text-slate-300">
+            <span>Goa Villa • ₹16,400</span>
+            <span className="text-emerald-400 font-bold">6 debts ➔ 1 UPI transfer</span>
           </div>
         </div>
 
@@ -618,6 +653,14 @@ export const AuthPage: React.FC = () => {
           &copy; {new Date().getFullYear()} Evenly. {t('brand.tagline')}
         </div>
       </div>
+
+      {!inPhonePreview && phoneViewOpen && (
+        <PhoneViewModal
+          isOpen={phoneViewOpen}
+          onClose={() => setPhoneViewOpen(false)}
+          initialHash="#/login"
+        />
+      )}
     </div>
   );
 };

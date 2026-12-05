@@ -11,10 +11,13 @@ import {
   X,
   LogOut,
   User as UserIcon,
+  Smartphone,
 } from 'lucide-react';
 import { Logo } from '../ui/Logo';
 import { LanguageSelector } from '../ui/LanguageSelector';
 import { ThemeToggle } from '../ui/ThemeToggle';
+import { PhoneViewModal } from '../ui/PhoneViewModal';
+import { isInsidePhonePreview } from '../../lib/phonePreview';
 import { useAuth } from '../../context/AuthContext';
 
 export const Navbar: React.FC = () => {
@@ -24,6 +27,8 @@ export const Navbar: React.FC = () => {
   const { user, isAuthenticated, logout, demoLogin } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [phoneViewOpen, setPhoneViewOpen] = useState(false);
+  const inPhonePreview = isInsidePhonePreview();
   const userMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -96,8 +101,20 @@ export const Navbar: React.FC = () => {
           </nav>
         )}
 
-        {/* Right Action Icons: Language, Theme, User / Auth buttons */}
+        {/* Right Action Icons: Phone View, Language, Theme, User / Auth buttons */}
         <div className="flex items-center gap-2.5" id="tour-lang-toggle">
+          {!inPhonePreview && (
+            <button
+              type="button"
+              onClick={() => setPhoneViewOpen(true)}
+              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-bg hover:bg-card hover:border-primary/40 text-xs font-bold text-text transition-colors shadow-sm"
+              title="Open Android Phone View"
+              aria-label="Open Android Phone View"
+            >
+              <Smartphone className="w-3.5 h-3.5 text-primary" />
+              <span>Phone View</span>
+            </button>
+          )}
           <LanguageSelector compact />
           <ThemeToggle />
 
@@ -215,6 +232,13 @@ export const Navbar: React.FC = () => {
             </button>
           </div>
         </div>
+      )}
+
+      {!inPhonePreview && phoneViewOpen && (
+        <PhoneViewModal
+          isOpen={phoneViewOpen}
+          onClose={() => setPhoneViewOpen(false)}
+        />
       )}
     </header>
   );

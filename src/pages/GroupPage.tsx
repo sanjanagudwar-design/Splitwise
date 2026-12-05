@@ -491,7 +491,7 @@ export const GroupPage: React.FC = () => {
       {/* Floating Add Expense Action Button */}
       <button
         onClick={() => setIsAddExpenseOpen(true)}
-        className="fixed bottom-20 right-6 z-40 px-5 py-3 rounded-full bg-primary text-white shadow-xl hover:shadow-2xl hover:scale-105 transition-all flex items-center gap-2 font-bold text-sm focus:outline-none focus:ring-4 focus:ring-primary/30"
+        className="fixed bottom-36 md:bottom-20 right-4 md:right-6 z-40 px-4 md:px-5 py-3 rounded-full bg-primary text-white shadow-xl hover:shadow-2xl hover:scale-105 transition-all flex items-center gap-2 font-bold text-xs md:text-sm focus:outline-none focus:ring-4 focus:ring-primary/30"
       >
         <Plus className="w-5 h-5" />
         <span>{t('group.addExpense')}</span>
