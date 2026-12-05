@@ -1,0 +1,1 @@
+var e=new Intl.NumberFormat(`en-IN`,{style:`currency`,currency:`INR`,maximumFractionDigits:2,minimumFractionDigits:0});function t(t){return e.format(t)}function n(e){return Math.round(e*100)}function r(e){return e/100}export{r as n,n as r,t};
