@@ -4,76 +4,75 @@
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0F766E?style=for-the-badge&logo=google-chrome&logoColor=white)](https://sanjanagudwar-design.github.io/Splitwise/)
 [![GitHub Repo](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/sanjanagudwar-design/Splitwise)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0F766E?style=for-the-badge)](LICENSE)
-[![Tests Passing](https://img.shields.io/badge/Vitest-13%20Passed-16A34A?style=for-the-badge&logo=vitest&logoColor=white)](https://github.com/sanjanagudwar-design/Splitwise)
+[![Tests Passing](https://img.shields.io/badge/Vitest-17%20Passed-16A34A?style=for-the-badge&logo=vitest&logoColor=white)](src/lib/__tests__/splitCalculator.test.ts)
+[![Lint Clean](https://img.shields.io/badge/oxlint-0%20Errors-0F766E?style=for-the-badge)](package.json)
 
 🌐 **Live Application**: [https://sanjanagudwar-design.github.io/Splitwise/](https://sanjanagudwar-design.github.io/Splitwise/)
 
-Evenly is a modern, responsive, portfolio-grade expense splitting and debt settlement platform designed specifically for Indian users, flatmates, trip groups, and friends. Engineered with React 19, TypeScript, Tailwind CSS, TanStack Query, and native UPI payment integration.
+Evenly is a modern, portfolio-grade expense splitting and debt settlement web application built specifically for Indian flatmates, trip squads, and friend circles. Engineered with **React 19**, **TypeScript**, **Tailwind CSS**, **Framer Motion**, **Recharts**, **react-i18next**, and native **UPI QR & deep-link settlement**.
+
+> **Instant Demo Access**: Open the [Live Application](https://sanjanagudwar-design.github.io/Splitwise/) and click **Try Demo Account** (or sign in with `rahul@example.com` / `password123`).
 
 ---
 
-## 🎨 New Executive Fintech Design & Clean Architecture
+## 🎨 Executive Fintech Design & Clean Architecture
 
-- **🏛️ Solid Executive Color System (No AI-Generated Gradients)**:
-  - Deep Forest Pine / Emerald (`#0F766E`) for primary actions and verified statuses.
-  - Solid Crisp Emerald (`#16A34A`) for incoming balances (*You are owed*).
-  - Solid Warm Amber-Coral (`#EA580C`) for outgoing debts (*You owe*) and instant settle-up.
-  - Deep Obsidian Slate (`#0B1120`) and Porcelain White (`#FFFFFF`) with crisp Slate 200 (`#E2E8F0`) borders.
-- **✨ Creative Multi-Layer Live Ledger Hero (Login Screen)**:
-  - High-contrast, razor-sharp branding: `Evenly • SPLIT EXPENSES. STAY EVEN.` in pure `#FFFFFF` and mint emerald on obsidian.
-  - **Live Expense Ledger**: Real-time card showing *"Goa Villa & Dinner • ₹16,400.00"* with 4 member split chips and modulo-verified zero-paise remainder allocation.
-  - **Bipartite Debt Simplifier Bridge**: Interactive visual showing how 6 circular debts collapse into **1 direct UPI payment** in $\mathcal{O}(V \log V)$ time.
-  - **Instant Settlement Receipt**: Verified Google Pay UPI receipt with transaction reference and *"All Even (₹0.00)"* confirmation badge.
-- **📊 Decluttered Executive Dashboard Architecture**:
-  - **3-Second Comprehension**: Completely restructured to eliminate visual clutter.
-  - **Top Action Bar**: Clean personal greeting, synchronization indicator, and high-impact action buttons (`+ Add Expense`, `⚡ Settle Up`, `+ New Group`).
-  - **3 Solid Balance Metric Cards**: Huge typography for *You are owed* (`+₹4,850.00`), *You owe* (`-₹1,200.00`), and *Net Balance*.
-  - **Left Column (65%)**: Spacious group cards with category filters (`All`, `Trip`, `Apartment`), member avatar stacks, and balance pills.
-  - **Right Column (35%)**: Direct personal settlement widget (1-tap `Pay Now ➔` via UPI), personal UPI QR preview modal, and chronological activity feed.
+- **🏛️ Solid Executive Color System**:
+  - **Deep Forest Teal (`#0F766E`)** for primary actions, navigation highlights, and brandmark.
+  - **Crisp Emerald (`#16A34A`)** strictly for incoming balances (*You are owed*).
+  - **Warm Amber-Coral (`#EA580C`)** strictly for outgoing debts (*You owe*) and instant settle-up triggers.
+  - **Deep Obsidian Slate (`#0B1120`)** & **Porcelain White (`#FFFFFF`)** with crisp Slate (`#E2E8F0`) borders and full Light / Dark / System mode support.
+- **✨ High-Contrast Login & Live Ledger Hero**:
+  - Razor-sharp obsidian branding (`Evenly • SPLIT EXPENSES. STAY EVEN.`) with a multi-layer live ledger preview:
+    - **Live Expense Card**: *"Goa Villa & Dinner • ₹16,400.00"* with member share chips.
+    - **Debt Simplifier Bridge**: Shows how complex pairwise debts collapse into minimal direct UPI transfers in $\mathcal{O}(V \log V)$ time.
+    - **Instant UPI Receipt**: Verified GPay settlement confirmation (`All Even ₹0.00`).
+- **📊 Decluttered Executive Dashboard**:
+  - **Action Header**: Personal greeting, active sync status, and 1-click `+ Add Expense` (with group selector), `Settle Up`, and `+ New Group`.
+  - **3 Balance Metric Cards**: Animated *You are owed*, *You owe*, and *Total Net Balance* counters.
+  - **2-Column Master Layout**: Filterable group circles (`All`, `Trip`, `Apartment`, `Work`, `Other`) on the left, paired with a personal **Instant Settle Up** widget, personal UPI QR modal, and chronological activity feed on the right.
 
 ---
 
 ## ✨ Key Features
 
-- **🇮🇳 First-Class Indian Localization & Currency Support**:
-  - Full native translations for **English**, **मराठी (Marathi)**, and **हिन्दी (Hindi)** with zero hard-coded strings.
-  - Formatted using `Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })`.
-  - Guaranteed exact integer paise arithmetic (`amountPaise`) with fair remainder distribution down to the single paise.
-- **⚡ Instant 1-Tap UPI Settle Up & Settlement Receipts**:
-  - Dynamic UPI QR codes generated with `qrcode.react` (sitting cleanly on white backgrounds).
-  - UPI deep links compatible with **Google Pay**, **PhonePe**, **Paytm**, and **BHIM** (`upi://pay?pa=...&pn=...&am=...&cu=INR`).
-  - 1-Click WhatsApp payment reminders & settlement receipt generation with formatted copyable proof.
-  - Confetti celebration upon recording settlements!
-- **🧮 Smart Debt Simplification Algorithm & Invariant Proof**:
-  - Minimizes group transaction counts using greedy bipartite matching between net creditors and net debtors.
-  - Interactive Invariant Proof modal explaining $\mathcal{O}(V \log V)$ planar balance minimization and cycle elimination.
-- **💸 Indian Dining Tax & Tip Calculator**:
-  - Pre-tax subtotal calculator with preset GST rates (+5%, +12%, +18%) and Tip options directly inside the Add Expense modal.
-- **📜 Complete Activity & History Ledger**:
-  - Full audit trail of expenses and settlements across all circles with live search, category filters, and CSV export.
-- **🔒 Enterprise Architecture & Documentation**:
-  - Full Spring Boot 3.3 / Java 17 enterprise backend specification and PostgreSQL DDL in [docs/backend-architecture.md](docs/backend-architecture.md).
-  - Complete OpenAPI 3.0 REST contract in [docs/openapi.yaml](docs/openapi.yaml).
-- **🪄 Natural Language Smart Expense Parser**:
-  - Quick natural prompt entry (e.g. *"Goa Shack Dinner 2400 paid by Rahul split with everyone"*).
-  - Live split preview for Equal, Exact amounts, Percentages, and Shares with instant mismatch alerts.
+- **🇮🇳 First-Class Indian Localization & Currency Precision**:
+  - Complete translations across **English**, **मराठी (Marathi)**, and **हिन्दी (Hindi)** (`211` verified keys per locale).
+  - Formatted with `Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })`.
+  - **Integer Paise Arithmetic (`amountPaise`)**: Zero floating-point drift across Equal, Exact, Percentage, and Shares splits (including `0`-share exclusion and fair remainder paise distribution).
+- **⚡ Instant 1-Tap UPI Settle Up & Receipts**:
+  - Dynamic UPI QR codes generated via `qrcode.react` on guaranteed high-contrast white backgrounds.
+  - Native UPI deep links (`upi://pay?pa=...&pn=...&am=...&cu=INR`) compatible with **Google Pay**, **PhonePe**, **Paytm**, and **BHIM**.
+  - 1-Click WhatsApp payment reminders, copyable formatted settlement receipts, and confetti celebration upon settling.
+- **🧮 Greedy Bipartite Debt Simplification & Mathematical Proof**:
+  - Resolves circular debts down to the single paise in $\mathcal{O}(V \log V)$ time with at most $V - 1$ total transfers.
+  - Interactive **Proof & Math** modal inside the Settle Up page showing edge reduction metrics and the double-entry conservation invariant ($\sum B_i \equiv 0$).
+- **💸 Multi-Payer Support & Indian Dining GST / Tip Calculator**:
+  - Record multiple payers on a single bill, attach validated receipts (JPG/PNG/WEBP/PDF up to 5 MB), sanitize text inputs, and compute restaurant totals with preset GST (`0%`, `5%`, `12%`, `18%`) and tip rates.
+- **🪄 Natural Language Smart Expense Bar**:
+  - Type quick expenses (e.g., *"Goa Shack Dinner 2400 paid by Rahul split with everyone"*) to auto-fill amount, category, and participants.
+- **📜 Complete Ledger History & CSV Export**:
+  - Searchable, filterable ledger across expenses and UPI settlements with formula-injection-safe CSV export.
 - **📊 Visual Spending Analytics**:
-  - Category breakdown donut charts and monthly spending trend bar charts powered by Recharts.
-- **🧭 Interactive Onboarding & Help Drawer**:
-  - Floating `?` side drawer with 5-step quickstart, comprehensive FAQ accordion, and interactive `react-joyride` guided tour.
+  - Category donut breakdown and dynamic monthly trend bar charts via Recharts (excluding settlement transfers so actual spending isn't double-counted).
+- **🧭 Guided Tour & Help Drawer**:
+  - Floating `?` side drawer with quickstart steps, FAQ accordion, and interactive `react-joyride` dashboard tour.
+- **🔒 Enterprise Backend Architecture & OpenAPI Spec**:
+  - Full Spring Boot 3.3 / Java 17 layered architecture, JWT + RBAC security, and PostgreSQL schema in [docs/backend-architecture.md](docs/backend-architecture.md).
+  - Complete OpenAPI 3.0 REST contract in [docs/openapi.yaml](docs/openapi.yaml).
 
 ---
 
 ## 🧮 Debt Simplification Algorithm & Complexity Analysis
 
 ### The Problem
-In an active trip or flatmate group with $N$ people, if everyone records separate expenses, there can easily be $\mathcal{O}(N^2)$ bilateral debts. This creates confusion and friction when settling.
+In an active trip or flatmate group with $N$ people, recording separate bills creates up to $\mathcal{O}(N^2)$ pairwise debts, causing confusion and redundant transfers.
 
 ### The Solution: Greedy Net Balance Matching
 1. **Net Balance Calculation**:
-   For every member $i \in \{1, \dots, N\}$, compute their net balance:
+   For every member $i \in \{1, \dots, N\}$, compute their net balance in integer paise:
    $$\text{Net}_i = \sum \text{Paid}_i - \sum \text{Owed}_i$$
-   Notice that:
+   By double-entry conservation:
    $$\sum_{i=1}^N \text{Net}_i \equiv 0$$
 
 2. **Partition into Creditors and Debtors**:
@@ -81,16 +80,12 @@ In an active trip or flatmate group with $N$ people, if everyone records separat
    - $\text{Creditors} = \{ (j, \text{Net}_j) \mid \text{Net}_j > 0 \}$
 
 3. **Greedy Matching**:
-   Sort both lists descending (or maintain Max-Heaps). In each iteration, match the largest debtor with the largest creditor for $\min(\text{debt}, \text{credit})$. Deduct that amount and remove whoever is settled (balance reaches 0).
+   Sort both lists descending and iteratively match the largest debtor with the largest creditor for $\min(\text{debt}, \text{credit})$, settling at least one member per step down to the single paise.
 
 ### Complexity
-- **Time Complexity**:
-  - Computing net balances: $\mathcal{O}(E)$ where $E$ is the number of expenses.
-  - Sorting debtors and creditors: $\mathcal{O}(N \log N)$.
-  - Greedy matching iterations: At most $N - 1$ transactions (since each step settles at least one person).
-  - Total Time: $\mathcal{O}(E + N \log N)$.
-- **Space Complexity**: $\mathcal{O}(N)$ to store balances and the resulting simplified transaction list.
-- **Guarantee**: Produces at most $N - 1$ total transactions, dramatically reducing wire fees and confusion.
+- **Time Complexity**: $\mathcal{O}(E + N \log N)$ where $E$ is the number of expenses and $N$ is the number of members.
+- **Space Complexity**: $\mathcal{O}(N)$.
+- **Guarantee**: Produces at most $N - 1$ total transactions and eliminates circular debts automatically.
 
 ---
 
@@ -98,65 +93,70 @@ In an active trip or flatmate group with $N$ people, if everyone records separat
 
 ```
 evenly-expense-splitter/
+├── docs/
+│   ├── backend-architecture.md   # Spring Boot 3.3, JPA, JWT Security & PostgreSQL schema
+│   └── openapi.yaml              # OpenAPI 3.0 REST API specification
 ├── src/
 │   ├── api/
-│   │   ├── client.ts             # Decoupled mock & REST API client layer
-│   │   └── mockData.ts           # Realistic Indian demo seed data (3 groups, 8 users, 10+ expenses)
+│   │   ├── client.ts             # LocalStorage-backed API client & profile/member sync
+│   │   └── mockData.ts           # Seeded Indian demo data (3 groups, 8 users, 10 expenses)
 │   ├── components/
 │   │   ├── expense/
-│   │   │   └── AddExpenseModal.tsx   # Smart AI prompt, multiple payers, GST & tip calculator
+│   │   │   └── AddExpenseModal.tsx   # Multi-payer, 4 split modes, GST/tip helper & receipt check
+│   │   ├── group/
+│   │   │   └── ManageMembersModal.tsx # Add, quick-add, edit & safely remove group members
 │   │   ├── help/
-│   │   │   ├── GuidedTour.tsx    # Interactive react-joyride tour
-│   │   │   └── HelpDrawer.tsx    # Floating "?" side drawer & FAQ accordion
+│   │   │   ├── GuidedTour.tsx    # Interactive react-joyride dashboard tour
+│   │   │   └── HelpDrawer.tsx    # Floating "?" drawer & FAQ accordion
 │   │   ├── layout/
-│   │   │   ├── Footer.tsx        # Responsive footer with branding
+│   │   │   ├── Footer.tsx        # Responsive multi-column footer
 │   │   │   ├── Layout.tsx        # Root layout wrapper
-│   │   │   └── Navbar.tsx        # Sticky navbar with logo, language & theme toggles
+│   │   │   └── Navbar.tsx        # Sticky navigation, language & theme toggles
 │   │   └── ui/
-│   │       ├── CountUp.tsx       # Smooth cubic ease-out counter animation
+│   │       ├── CountUp.tsx       # rAF-cleaned cubic ease-out number animator
 │   │       ├── LanguageSelector.tsx # Tri-lingual switcher (EN / मराठी / हिन्दी)
 │   │       ├── Logo.tsx          # High-contrast dual balance vector brandmark
 │   │       └── ThemeToggle.tsx   # Light / Dark / System mode toggle
 │   ├── context/
-│   │   ├── AuthContext.tsx       # Auth state, JWT simulation, demo user login
+│   │   ├── AuthContext.tsx       # Auth state & instant demo login
 │   │   └── ThemeContext.tsx      # Dark mode management with anti-flash persistence
 │   ├── i18n/
 │   │   ├── i18n.ts               # react-i18next configuration
 │   │   └── locales/
-│   │       ├── en.json           # Complete English dictionary
-│   │       ├── hi.json           # Complete Hindi dictionary
-│   │       └── mr.json           # Complete Marathi dictionary
+│   │       ├── en.json           # English dictionary (211 keys)
+│   │       ├── hi.json           # Hindi dictionary (211 keys)
+│   │       └── mr.json           # Marathi dictionary (211 keys)
 │   ├── lib/
 │   │   ├── __tests__/
-│   │   │   ├── formatters.test.ts # INR currency formatting tests
-│   │   │   └── splitCalculator.test.ts # Vitest unit test suite (13 tests passing)
-│   │   ├── balanceUtils.ts       # Net balance calculations & debt simplification
-│   │   ├── formatters.ts         # INR currency & integer paise formatters
-│   │   └── splitCalculator.ts    # Exact paise arithmetic & fair leftover distribution
+│   │   │   ├── formatters.test.ts    # INR currency & paise conversion tests
+│   │   │   └── splitCalculator.test.ts # Split math & debt simplification tests
+│   │   ├── balanceUtils.ts       # Net balances & O(V log V) debt simplification
+│   │   ├── formatters.ts         # en-IN currency & paise helpers
+│   │   └── splitCalculator.ts    # Exact paise arithmetic & fair remainder distribution
 │   ├── pages/
-│   │   ├── AuthPage.tsx          # Solid obsidian login hero with live multi-layer ledger stack
-│   │   ├── DashboardPage.tsx     # Decluttered executive 2-column dashboard architecture
-│   │   ├── GroupPage.tsx         # Expenses, balances, members, and quick settlements
-│   │   ├── GroupsListPage.tsx    # All groups grid with category chips
-│   │   ├── InsightsPage.tsx      # Recharts category donut & monthly spend bars
-│   │   ├── LandingPage.tsx       # Product showcase hero, mockup & feature cards
-│   │   ├── ProfilePage.tsx       # User UPI ID configuration & theme preferences
-│   │   └── SettleUpPage.tsx      # Dynamic UPI QR codes, receipt generation & math proof modal
-│   ├── App.tsx                   # React Router routing & lazy-loaded route code-splitting
-│   ├── index.css                 # Solid executive fintech CSS variable tokens
-│   └── main.tsx                  # Application bootstrap
-├── docs/
-│   ├── backend-architecture.md   # Spring Boot 3.3, JPA, Security & PostgreSQL enterprise architecture
-│   └── openapi.yaml              # Complete OpenAPI 3.0 REST specification
-├── tailwind.config.js            # Semantic variable mapping
-├── vitest.config.ts              # Unit test runner config
+│   │   ├── AuthPage.tsx          # Obsidian split-screen auth with live ledger stack
+│   │   ├── DashboardPage.tsx     # Decluttered 2-column executive dashboard
+│   │   ├── GroupPage.tsx         # Group expenses, balances, members & category insights
+│   │   ├── GroupsListPage.tsx    # All groups overview & creation modal
+│   │   ├── HistoryPage.tsx       # Global audit ledger & CSV export
+│   │   ├── InsightsPage.tsx      # Recharts spending donut & monthly trend bar chart
+│   │   ├── LandingPage.tsx       # Product showcase & interactive split sandbox
+│   │   ├── ProfilePage.tsx       # User profile, UPI ID validation & preferences
+│   │   └── SettleUpPage.tsx      # UPI QR codes, WhatsApp reminders, receipts & math proof
+│   ├── App.tsx                   # Lazy-loaded route code-splitting & route guards
+│   ├── index.css                 # Executive fintech CSS variable tokens
+│   └── main.tsx                  # HashRouter & provider bootstrap
 ├── .env.example
+├── LICENSE                       # MIT License
+├── package.json
+├── tailwind.config.js
+├── vite.config.ts
 └── README.md
 ```
 
 ---
 
-## 🚀 Quickstart & Setup
+## 🚀 Quickstart & Verification
 
 ### 1. Clone & Install Dependencies
 ```bash
@@ -165,19 +165,16 @@ cd Splitwise
 npm install
 ```
 
-### 2. Run the Development Server
+### 2. Run Development Server
 ```bash
 npm run dev
 ```
 
-### 3. Run Unit Tests
+### 3. Lint, Test & Build
 ```bash
-npm test
-```
-
-### 4. Build for Production
-```bash
-npm run build
+npm run lint     # oxlint static checks (0 errors)
+npm test         # Vitest suite (17/17 tests passing)
+npm run build    # TypeScript check + Vite production bundle
 ```
 
 ---
@@ -201,60 +198,60 @@ It condenses a directed debt multi-graph into at most $V - 1$ settlement transac
 <details>
 <summary><strong>3. How does the double-entry zero-sum invariant work?</strong></summary>
 <p>
-In any closed financial group, the sum of what everyone has paid must equal the sum of what everyone has consumed. Therefore, $\sum_{i=1}^V \text{NetBalance}_i \equiv 0$ is a strict invariant. Our automated test suite asserts this invariant across multi-payer and custom split scenarios.
+In any closed financial group, the sum of what everyone has paid must equal the sum of what everyone has consumed. Therefore, $\sum_{i=1}^V \text{NetBalance}_i \equiv 0$ is a strict invariant. Our automated test suite asserts this invariant across multi-payer, remainder-paise, and custom split scenarios.
 </p>
 </details>
 
 <details>
 <summary><strong>4. How is UPI QR code and deep linking implemented?</strong></summary>
 <p>
-UPI specifications mandate the URI format: <code>upi://pay?pa={upiId}&pn={payeeName}&am={amount}&cu=INR&tn={note}</code>. Evenly dynamically constructs this URI and encodes it into an SVG QR code using <code>qrcode.react</code> (ensuring a pure white container background for scanning reliability), and renders a direct deep-link button for mobile users to open GPay, PhonePe, or Paytm in 1 tap.
+UPI specifications mandate the URI format: <code>upi://pay?pa={upiId}&pn={payeeName}&am={amount}&cu=INR&tn={note}</code>. Evenly dynamically constructs this URI and encodes it into an SVG QR code using <code>qrcode.react</code> (inside a pure white container for reliable camera scanning), and renders a direct deep-link button for mobile users to open GPay, PhonePe, or Paytm in 1 tap.
 </p>
 </details>
 
 <details>
 <summary><strong>5. How does the frontend handle route code splitting and bundle performance?</strong></summary>
 <p>
-Rather than synchronously importing all views into <code>App.tsx</code>, routes are imported dynamically using <code>React.lazy()</code> (e.g. <code>lazy(() => import('./pages/InsightsPage'))</code>) wrapped in a custom Suspense fallback. This separates heavy libraries (like Recharts and canvas-confetti) into isolated chunks, reducing the initial bundle size to under 480 kB.
+Rather than synchronously importing all views into <code>App.tsx</code>, routes are imported dynamically using <code>React.lazy()</code> wrapped in a Suspense fallback. Heavy dependencies such as Recharts are isolated into route-specific chunks, keeping the main entry chunk lean.
 </p>
 </details>
 
 <details>
 <summary><strong>6. How is broken access control (IDOR) prevented in the enterprise backend design?</strong></summary>
 <p>
-At the service and controller layer, all group and expense endpoints enforce method-level security: <code>@PreAuthorize("@groupSecurity.isMember(#groupId, authentication.principal.id)")</code>. A user cannot access or tamper with group records unless their authenticated UUID exists in the <code>group_members</code> junction table.
+As documented in <code>docs/backend-architecture.md</code>, all group and expense endpoints enforce method-level security: <code>@PreAuthorize("@groupSecurity.isMember(#groupId, authentication.principal.id)")</code>. A user cannot access or mutate group records unless their authenticated UUID exists in the <code>group_members</code> junction table.
 </p>
 </details>
 
 <details>
 <summary><strong>7. How is tri-lingual internationalization structured?</strong></summary>
 <p>
-Using <code>react-i18next</code>, the application contains complete language dictionaries for English (<code>en.json</code>), Marathi (<code>mr.json</code>), and Hindi (<code>hi.json</code>). Components consume translations via <code>t("key")</code> with interpolation (e.g. <code>t("settle.confirmPrompt", { amount, payer, receiver })</code>). The user's preferred language persists in <code>localStorage</code>.
+Using <code>react-i18next</code>, the application ships complete dictionaries for English (<code>en.json</code>), Marathi (<code>mr.json</code>), and Hindi (<code>hi.json</code>) with 211 matched keys each. Components consume translations via <code>t("key")</code> with interpolation, and preferences persist across reloads.
 </p>
 </details>
 
 <details>
 <summary><strong>8. How are cyclic debts (A owes B, B owes C, C owes A) eliminated?</strong></summary>
 <p>
-Because Evenly first computes the net balance of each individual, intermediate circular transactions cancel out naturally. If A owes B ₹100, B owes C ₹100, and C owes A ₹100, everyone's net balance is ₹0, resulting in 0 required transactions rather than 3 wire transfers.
+Because Evenly first computes the net balance of each individual, intermediate circular transactions cancel out naturally. If A owes B ₹100, B owes C ₹100, and C owes A ₹100, everyone's net balance is ₹0, resulting in 0 required transactions rather than 3 transfers.
 </p>
 </details>
 
 <details>
-<summary><strong>9. How are file uploads and inputs sanitized against vulnerabilities?</strong></summary>
+<summary><strong>9. How are file uploads, user inputs, and CSV exports hardened?</strong></summary>
 <p>
-Expense descriptions and notes pass through regex HTML tag stripping (<code>str.replace(/<[^>]*>?/gm, '')</code>) to prevent stored XSS attacks. Receipt uploads are verified client-side for MIME type (JPEG, PNG, WEBP, PDF) and size (strict 5 MB threshold) before being processed.
+Expense descriptions and notes strip HTML tags before storage, receipt uploads validate MIME type (JPEG, PNG, WEBP, PDF) and file size (strict 5 MB limit), and CSV exports neutralize leading formula characters (<code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>) to prevent spreadsheet formula injection.
 </p>
 </details>
 
 <details>
 <summary><strong>10. How does the Indian Dining Tax & Tip Calculator work?</strong></summary>
 <p>
-Restaurant bills in India include GST (5%, 12%, or 18%) and discretionary tips. The calculator takes the base pre-tax amount, computes $\text{Total} = \text{Base} \times (1 + (\text{GST} + \text{Tip}) / 100)$, and seamlessly populates the bill's total amount in paise before distributing shares among selected members.
+Restaurant bills in India include GST (5%, 12%, or 18%) plus discretionary tips. The helper takes the pre-tax subtotal, computes $\text{Total} = \text{Base} \times (1 + (\text{GST} + \text{Tip}) / 100)$, and populates the bill total in paise before splitting among selected members.
 </p>
 </details>
 
 ---
 
 ## 🛡️ License
-MIT License. Built with ❤️ for Indian users.
+Released under the [MIT License](LICENSE). Built with ❤️ for Indian users.
