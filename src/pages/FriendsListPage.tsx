@@ -50,9 +50,9 @@ export const FriendsListPage: React.FC = () => {
   };
 
   return (
-    <div className="rounded-xl bg-card border border-border shadow-sm overflow-hidden">
+    <div className="rounded-lg bg-card border border-border shadow-sm overflow-hidden">
       {/* Splitwise Android & Web Friends Overall Banner */}
-      <div className="px-4 sm:px-6 py-4 bg-bg/60 border-b border-border flex flex-wrap items-center justify-between gap-3">
+      <div className="px-4 sm:px-5 py-3.5 bg-slate-100/90 dark:bg-slate-800/70 border-b border-border flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs font-bold text-muted">
             {netPaise > 0 ? (
@@ -73,7 +73,7 @@ export const FriendsListPage: React.FC = () => {
               'Overall, you are all settled up!'
             )}
           </p>
-          <h1 className="text-xl font-black text-text">Friends</h1>
+          <h1 className="text-xl font-bold text-text">Friends</h1>
         </div>
 
         <button
@@ -82,7 +82,7 @@ export const FriendsListPage: React.FC = () => {
             setErr(null);
             setShowAddFriend(true);
           }}
-          className="btn-primary text-xs font-bold !py-2 !px-3.5 flex items-center gap-1.5"
+          className="px-3.5 py-1.5 rounded bg-[#0F766E] hover:bg-[#115E59] text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors flex items-center gap-1.5"
         >
           <UserPlus className="w-4 h-4" />
           <span>Add friend</span>

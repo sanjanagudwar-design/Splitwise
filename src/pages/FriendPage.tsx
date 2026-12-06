@@ -106,22 +106,22 @@ export const FriendPage: React.FC = () => {
       )}
 
       {/* Splitwise Friend Header Card */}
-      <div className="rounded-xl bg-card border border-border shadow-sm overflow-hidden">
-        <div className="px-4 sm:px-6 py-4 bg-bg/60 border-b border-border flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-lg bg-card border border-border shadow-sm overflow-hidden">
+        <div className="px-4 sm:px-5 py-3.5 bg-slate-100/90 dark:bg-slate-800/70 border-b border-border flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Link
               to="/friends"
-              className="md:hidden p-1.5 rounded-lg border border-border bg-card text-muted hover:text-text"
+              className="md:hidden p-1.5 rounded border border-border bg-card text-muted hover:text-text"
             >
               <ArrowLeft className="w-4 h-4" />
             </Link>
             <div
-              className={`w-11 h-11 rounded-full ${friend.avatarColor || 'bg-primary'} text-white text-sm font-black flex items-center justify-center uppercase shrink-0`}
+              className={`w-10 h-10 rounded-full ${friend.avatarColor || 'bg-primary'} text-white text-xs font-black flex items-center justify-center uppercase shrink-0`}
             >
               {friend.name.slice(0, 2)}
             </div>
             <div>
-              <h1 className="text-lg sm:text-xl font-black text-text">{friend.name}</h1>
+              <h1 className="text-lg sm:text-xl font-bold text-text">{friend.name}</h1>
               <p className="text-xs font-mono text-muted">{friend.upiId || friend.email}</p>
             </div>
           </div>
@@ -130,7 +130,7 @@ export const FriendPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsAddExpenseOpen(true)}
-              className="btn-coral text-xs font-bold !py-2 !px-3.5 flex items-center gap-1.5"
+              className="px-3.5 py-1.5 rounded bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors flex items-center gap-1"
             >
               <Plus className="w-4 h-4" />
               <span>Add an expense</span>
@@ -139,7 +139,7 @@ export const FriendPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowSettleModal(true)}
-                className="btn-primary text-xs font-bold !py-2 !px-3.5 flex items-center gap-1.5"
+                className="px-3.5 py-1.5 rounded bg-[#0F766E] hover:bg-[#115E59] text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors flex items-center gap-1"
               >
                 <ArrowRightLeft className="w-4 h-4" />
                 <span>Settle up</span>
@@ -148,7 +148,7 @@ export const FriendPage: React.FC = () => {
             <button
               type="button"
               onClick={handleWhatsAppRemind}
-              className="px-3 py-2 rounded-xl border border-border bg-card hover:bg-bg text-xs font-bold text-text flex items-center gap-1"
+              className="px-3 py-1.5 rounded border border-border bg-card hover:bg-bg text-xs font-semibold text-text flex items-center gap-1"
             >
               <MessageCircle className="w-3.5 h-3.5 text-[#16A34A]" />
               <span className="hidden sm:inline">Remind</span>

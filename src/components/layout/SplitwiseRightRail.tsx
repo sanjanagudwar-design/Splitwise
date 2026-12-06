@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { QrCode, ArrowRightLeft, PieChart, Sparkles } from 'lucide-react';
+import { QrCode, ArrowRightLeft, PieChart, Sparkles, ShieldCheck } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { api } from '../../api/client';
 import { useEvenlyData } from '../../lib/useEvenlyData';
@@ -26,16 +26,16 @@ export const SplitwiseRightRail: React.FC = () => {
     : undefined;
 
   return (
-    <aside className="hidden xl:flex flex-col w-64 shrink-0 space-y-5 text-xs">
+    <aside className="hidden lg:flex flex-col w-[205px] shrink-0 space-y-4 text-xs">
       {/* 1. Group Balances + Simplify Debts Toggle (when inside a Group) */}
       {activeGroup && (
-        <div className="p-4 rounded-xl bg-card border border-border shadow-sm space-y-3.5">
-          <div className="flex items-center justify-between border-b border-border pb-2">
+        <div className="space-y-3">
+          <div className="flex items-center justify-between border-b border-border pb-1.5">
             <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-muted">
               Group Balances
             </h3>
-            <Link to="/settle-up" className="text-[11px] font-bold text-primary hover:underline">
-              Settle up
+            <Link to="/settle-up" className="text-[11px] font-bold text-[#0F766E] hover:underline">
+              Settle
             </Link>
           </div>
 
@@ -50,53 +50,50 @@ export const SplitwiseRightRail: React.FC = () => {
                   {activeGroup.members.map((m) => {
                     const net = balances[m.id]?.netPaise || 0;
                     return (
-                      <div key={m.id} className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <div
-                            className={`w-6 h-6 rounded-full ${m.avatarColor || 'bg-primary'} text-white text-[9px] font-bold flex items-center justify-center uppercase shrink-0`}
-                          >
-                            {m.name.slice(0, 2)}
-                          </div>
-                          <div className="min-w-0">
-                            <span className="font-bold text-text block truncate">
-                              {m.id === currentUser.id ? 'You' : m.name.split(' ')[0]}
-                            </span>
-                            <span className="text-[10px] text-muted block leading-tight">
-                              {net > 0 ? 'gets back' : net < 0 ? 'owes' : 'settled up'}
-                            </span>
-                          </div>
-                        </div>
-                        <span
-                          className={`font-mono font-bold shrink-0 ${
-                            net > 0 ? 'text-[#16A34A]' : net < 0 ? 'text-[#EA580C]' : 'text-muted'
-                          }`}
+                      <div key={m.id} className="flex items-center gap-2">
+                        <div
+                          className={`w-7 h-7 rounded-full ${m.avatarColor || 'bg-primary'} text-white text-[10px] font-bold flex items-center justify-center uppercase shrink-0`}
                         >
-                          {net === 0 ? '₹0' : formatCurrency(Math.abs(net) / 100)}
-                        </span>
+                          {m.name.slice(0, 2)}
+                        </div>
+                        <div className="min-w-0 leading-tight">
+                          <span className="font-bold text-text block truncate">
+                            {m.id === currentUser.id ? 'You' : m.name.split(' ')[0]}
+                          </span>
+                          <span
+                            className={`text-[11px] font-semibold block ${
+                              net > 0 ? 'text-[#16A34A]' : net < 0 ? 'text-[#EA580C]' : 'text-muted'
+                            }`}
+                          >
+                            {net === 0
+                              ? 'settled up'
+                              : `${net > 0 ? 'gets back' : 'owes'} ${formatCurrency(
+                                  Math.abs(net) / 100
+                                )}`}
+                          </span>
+                        </div>
                       </div>
                     );
                   })}
                 </div>
 
-                {/* Classic Splitwise "Simplify group debts" Switch */}
-                <div className="pt-3 border-t border-border space-y-2">
+                <div className="pt-2.5 border-t border-border space-y-1.5">
                   <label className="flex items-center justify-between cursor-pointer">
-                    <span className="font-bold text-text flex items-center gap-1">
-                      <Sparkles className="w-3.5 h-3.5 text-primary" />
-                      <span>Simplify group debts</span>
+                    <span className="font-bold text-text flex items-center gap-1 text-[11px]">
+                      <Sparkles className="w-3 h-3 text-[#0F766E]" />
+                      <span>Simplify debts</span>
                     </span>
                     <input
                       type="checkbox"
                       checked={activeGroup.simplifyDebts !== false}
                       onChange={() => api.toggleGroupSimplifyDebts(activeGroup.id)}
-                      className="sr-only peer"
+                      className="accent-[#0F766E]"
                     />
-                    <div className="w-8 h-4.5 bg-border rounded-full peer peer-checked:bg-primary relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:after:translate-x-3.5" />
                   </label>
                   <p className="text-[10px] text-muted leading-snug">
                     {activeGroup.simplifyDebts !== false
-                      ? `Active: condensed to ${simplified.length} optimal payment${simplified.length === 1 ? '' : 's'}.`
-                      : `Off: showing ${simplified.length} raw pairwise debt${simplified.length === 1 ? '' : 's'}.`}
+                      ? `${simplified.length} optimized transfer${simplified.length === 1 ? '' : 's'}.`
+                      : `${simplified.length} raw pairwise debt${simplified.length === 1 ? '' : 's'}.`}
                   </p>
                 </div>
               </>
@@ -105,10 +102,10 @@ export const SplitwiseRightRail: React.FC = () => {
         </div>
       )}
 
-      {/* 2. Friend Summary Rail (when viewing a Friend 1-on-1) */}
+      {/* 2. Friend Summary (when viewing a Friend 1-on-1) */}
       {activeFriendSummary && (
-        <div className="p-4 rounded-xl bg-card border border-border shadow-sm space-y-3">
-          <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-muted border-b border-border pb-2">
+        <div className="space-y-2.5 pb-3 border-b border-border">
+          <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-muted">
             Your Balance
           </h3>
           <div>
@@ -117,10 +114,10 @@ export const SplitwiseRightRail: React.FC = () => {
                 ? `${activeFriendSummary.friend.name.split(' ')[0]} owes you`
                 : activeFriendSummary.netPaise < 0
                 ? `You owe ${activeFriendSummary.friend.name.split(' ')[0]}`
-                : 'All settled up!'}
+                : 'Settled up!'}
             </p>
             <p
-              className={`text-xl font-black font-mono mt-0.5 ${
+              className={`text-lg font-black font-mono ${
                 activeFriendSummary.netPaise > 0
                   ? 'text-[#16A34A]'
                   : activeFriendSummary.netPaise < 0
@@ -132,10 +129,10 @@ export const SplitwiseRightRail: React.FC = () => {
             </p>
           </div>
           {activeFriendSummary.breakdown.length > 0 && (
-            <div className="pt-2 border-t border-border space-y-1.5">
+            <div className="space-y-1 text-[11px]">
               {activeFriendSummary.breakdown.map((b) => (
-                <div key={b.groupId} className="flex items-center justify-between text-[11px]">
-                  <span className="text-muted truncate max-w-[130px]">{b.label}</span>
+                <div key={b.groupId} className="flex items-center justify-between">
+                  <span className="text-muted truncate max-w-[120px]">{b.label}</span>
                   <span
                     className={`font-mono font-bold ${
                       b.netPaise > 0 ? 'text-[#16A34A]' : 'text-[#EA580C]'
@@ -151,52 +148,64 @@ export const SplitwiseRightRail: React.FC = () => {
         </div>
       )}
 
-      {/* 3. Personal UPI Instant Receive QR Card */}
-      <div className="p-4 rounded-xl bg-card border border-border shadow-sm space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-muted flex items-center gap-1">
-            <QrCode className="w-3.5 h-3.5 text-primary" />
-            <span>Your UPI ID</span>
-          </h3>
-          <Link to="/profile" className="text-[10px] font-bold text-primary hover:underline">
-            Edit
+      {/* 3. Classic Splitwise Right-Rail Utility Box: Instant UPI Receive */}
+      <div className="space-y-2.5">
+        <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-muted">
+          Instant UPI Receive
+        </h3>
+        <div className="p-3 rounded-lg bg-card border border-border shadow-sm space-y-2.5">
+          <div className="p-2 rounded bg-white border border-slate-200 flex items-center justify-center">
+            <QRCodeSVG
+              value={`upi://pay?pa=${currentUser.upiId || 'rahul@okaxis'}&pn=${encodeURIComponent(currentUser.name)}&cu=INR`}
+              size={92}
+            />
+          </div>
+          <div className="flex items-center justify-between gap-1 text-[11px]">
+            <span className="font-mono font-bold text-text truncate">
+              {currentUser.upiId || 'rahul@okaxis'}
+            </span>
+            <Link to="/profile" className="text-[#0F766E] font-bold hover:underline shrink-0">
+              Edit
+            </Link>
+          </div>
+          <Link
+            to="/settle-up"
+            className="w-full py-1.5 rounded bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-xs flex items-center justify-center gap-1 transition-colors"
+          >
+            <ArrowRightLeft className="w-3 h-3" />
+            <span>Settle Up</span>
           </Link>
         </div>
-        <div className="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-center">
-          <QRCodeSVG
-            value={`upi://pay?pa=${currentUser.upiId || 'rahul@okaxis'}&pn=${encodeURIComponent(currentUser.name)}&cu=INR`}
-            size={112}
-          />
-        </div>
-        <p className="text-[11px] font-mono font-bold text-center text-text truncate">
-          {currentUser.upiId || 'rahul.sharma@okaxis'}
-        </p>
-        <Link
-          to="/settle-up"
-          className="w-full py-2 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-bold text-[11px] flex items-center justify-center gap-1.5 transition-colors"
-        >
-          <ArrowRightLeft className="w-3.5 h-3.5" />
-          <span>Go to Settle Up</span>
-        </Link>
       </div>
 
-      {/* 4. Spending Charts Shortcut */}
-      <Link
-        to="/insights"
-        className="p-3.5 rounded-xl bg-card border border-border hover:border-primary/40 shadow-sm flex items-center justify-between transition-colors group"
-      >
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
-            <PieChart className="w-4 h-4" />
+      {/* 4. Spending Charts Shortcut (Splitwise Style Card) */}
+      <div className="space-y-2">
+        <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-muted">
+          Evenly Tools
+        </h3>
+        <Link
+          to="/insights"
+          className="p-2.5 rounded-lg bg-card border border-border hover:border-[#0F766E]/50 shadow-sm flex items-center gap-2.5 transition-colors group"
+        >
+          <div className="w-7 h-7 rounded bg-[#0F766E]/10 text-[#0F766E] flex items-center justify-center shrink-0">
+            <PieChart className="w-3.5 h-3.5" />
           </div>
-          <div>
-            <span className="font-bold text-text block group-hover:text-primary">
-              Spending Trends
+          <div className="min-w-0">
+            <span className="font-bold text-text block group-hover:text-[#0F766E]">
+              Spending Charts
             </span>
-            <span className="text-[10px] text-muted">Category & monthly charts</span>
+            <span className="text-[10px] text-muted block truncate">
+              Categories &amp; trends
+            </span>
           </div>
+        </Link>
+
+        <div className="p-2.5 rounded-lg bg-card border border-border text-[10px] text-muted flex items-center gap-2">
+          <QrCode className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
+          <span>Zero-paise loss verified</span>
+          <ShieldCheck className="w-3.5 h-3.5 text-[#16A34A] shrink-0 ml-auto" />
         </div>
-      </Link>
+      </div>
     </aside>
   );
 };

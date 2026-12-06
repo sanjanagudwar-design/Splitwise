@@ -3,6 +3,7 @@ import React from 'react';
 interface LogoProps {
   size?: 'sm' | 'md' | 'lg' | 'xl';
   showText?: boolean;
+  showTagline?: boolean;
   className?: string;
   variant?: 'light' | 'dark' | 'auto'; // 'light' means placed on dark bg (so text is light/white)
   textColor?: string;
@@ -12,6 +13,7 @@ interface LogoProps {
 export const Logo: React.FC<LogoProps> = ({
   size = 'md',
   showText = true,
+  showTagline = true,
   className = '',
   variant = 'auto',
   textColor,
@@ -78,9 +80,11 @@ export const Logo: React.FC<LogoProps> = ({
             </span>
             <span className="w-2 h-2 rounded-full bg-[#EA580C] inline-block shadow-xs" />
           </div>
-          <span className={`text-[10px] uppercase font-bold tracking-widest ${computedTaglineColor} mt-1`}>
-            Split expenses. Stay even.
-          </span>
+          {showTagline && (
+            <span className={`text-[10px] uppercase font-bold tracking-widest ${computedTaglineColor} mt-1`}>
+              Split expenses. Stay even.
+            </span>
+          )}
         </div>
       )}
     </div>

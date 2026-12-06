@@ -48,20 +48,30 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       <Navbar />
 
       {isAuthenticated ? (
-        <main className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-28 md:pb-8 relative z-10">
-          {/* Classic Splitwise 3-Column Web Workspace */}
-          <div className="flex items-start gap-5 lg:gap-6">
-            <SplitwiseSidebar />
-            <div className="flex-1 min-w-0">{children}</div>
-            <Suspense fallback={null}>
-              <SplitwiseRightRail />
-            </Suspense>
-          </div>
-        </main>
+        <>
+          <main className="flex-1 w-full max-w-5xl mx-auto px-2.5 sm:px-4 py-4 pb-28 md:pb-8 relative z-10">
+            {/* Exact Splitwise 3-Column Web Workspace */}
+            <div className="flex items-start gap-4 lg:gap-5">
+              <SplitwiseSidebar />
+              <div className="flex-1 min-w-0">{children}</div>
+              <Suspense fallback={null}>
+                <SplitwiseRightRail />
+              </Suspense>
+            </div>
+          </main>
+
+          {/* Compact Splitwise-style App Footer (No bulky marketing block when logged in) */}
+          <footer className="hidden md:block border-t border-border/70 py-3 px-4 text-center text-[11px] text-muted">
+            Evenly — Split expenses. Stay even. • Built with integer paise precision &amp; instant UPI QR
+          </footer>
+        </>
       ) : (
-        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 relative z-10">
-          {children}
-        </main>
+        <>
+          <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 relative z-10">
+            {children}
+          </main>
+          <Footer />
+        </>
       )}
 
       {/* Splitwise Android Global Floating "+ Add expense" Pill FAB on Mobile */}
@@ -89,7 +99,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       <MobileBottomNav />
       <HelpDrawer onReplayTour={handleReplayTour} />
       <GuidedTour run={runTour} onFinish={handleFinishTour} />
-      <Footer />
     </div>
   );
 };
