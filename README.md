@@ -4,7 +4,7 @@
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0F766E?style=for-the-badge&logo=google-chrome&logoColor=white)](https://sanjanagudwar-design.github.io/Splitwise/)
 [![GitHub Repo](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/sanjanagudwar-design/Splitwise)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0F766E?style=for-the-badge)](LICENSE)
-[![Tests Passing](https://img.shields.io/badge/Vitest-17%20Passed-16A34A?style=for-the-badge&logo=vitest&logoColor=white)](src/lib/__tests__/splitCalculator.test.ts)
+[![Tests Passing](https://img.shields.io/badge/Vitest-19%20Passed-16A34A?style=for-the-badge&logo=vitest&logoColor=white)](src/lib/__tests__/splitCalculator.test.ts)
 [![Lint Clean](https://img.shields.io/badge/oxlint-0%20Errors-0F766E?style=for-the-badge)](package.json)
 
 🌐 **Live Application**: [https://sanjanagudwar-design.github.io/Splitwise/](https://sanjanagudwar-design.github.io/Splitwise/)
@@ -27,10 +27,11 @@ Evenly is a modern, portfolio-grade expense splitting and debt settlement web ap
     - **Live Expense Card**: *"Goa Villa & Dinner • ₹16,400.00"* with member share chips.
     - **Debt Simplifier Bridge**: Shows how complex pairwise debts collapse into minimal direct UPI transfers in $\mathcal{O}(V \log V)$ time.
     - **Instant UPI Receipt**: Verified GPay settlement confirmation (`All Even ₹0.00`).
-- **📊 Decluttered Executive Dashboard**:
-  - **Action Header**: Personal greeting, active sync status, and 1-click `+ Add Expense` (with group selector), `Settle Up`, and `+ New Group`.
-  - **3 Balance Metric Cards**: Animated *You are owed*, *You owe*, and *Total Net Balance* counters.
-  - **2-Column Master Layout**: Filterable group circles (`All`, `Trip`, `Apartment`, `Work`, `Other`) on the left, paired with a personal **Instant Settle Up** widget, personal UPI QR modal, and chronological activity feed on the right.
+- **📊 Authentic Splitwise 3-Column Web & 4-Tab Android Architecture**:
+  - **Left Sidebar**: Dashboard, Recent Activity, All Expenses, Charts & Analytics, **Groups (`+ add`)**, **Friends (`+ add`)** with live net balance tags, and Invite Friends box.
+  - **Center Workspace**: Classic Splitwise Dashboard (`total balance` / `you owe` / `you are owed`, dual-column **YOU OWE** vs **YOU ARE OWED** friend breakdowns with `view as list` / `view as chart` toggle), Group Ledgers, 1-on-1 Friend Ledgers, and month-grouped expandable expense rows with **Edit**, **Delete**, and **Comments**.
+  - **Right Balances Rail**: Live per-member Group Balances, iconic **`Simplify group debts`** toggle switch, Friend balance breakdown, and personal UPI Receive QR code.
+  - **Android Mobile & Phone View**: 4-tab Android bottom bar (`Groups`, `Friends`, `Activity`, `Account`) + floating **`+ Add expense`** pill FAB + interactive desktop **Phone View** simulator.
 
 ---
 
@@ -47,8 +48,8 @@ Evenly is a modern, portfolio-grade expense splitting and debt settlement web ap
 - **🧮 Greedy Bipartite Debt Simplification & Mathematical Proof**:
   - Resolves circular debts down to the single paise in $\mathcal{O}(V \log V)$ time with at most $V - 1$ total transfers.
   - Interactive **Proof & Math** modal inside the Settle Up page showing edge reduction metrics and the double-entry conservation invariant ($\sum B_i \equiv 0$).
-- **💸 Multi-Payer Support & Indian Dining GST / Tip Calculator**:
-  - Record multiple payers on a single bill, attach validated receipts (JPG/PNG/WEBP/PDF up to 5 MB), sanitize text inputs, and compute restaurant totals with preset GST (`0%`, `5%`, `12%`, `18%`) and tip rates.
+- **💸 6 Splitwise Split Modes, Multiple Payers, Itemized Bills & GST/Tip Calculator**:
+  - Split **Equally (`=`)**, **Unequally (`1.23`)**, **Percentages (`%`)**, **Shares**, **`+/-` Adjustments**, and **Itemized Receipt Line Items** (assign items to specific people with proportional tax & tip), plus **1-on-1 Non-Group Friend Expenses**, **Recurring Bills (`Weekly`/`Monthly`)**, and **Edit Expense**.
 - **🪄 Natural Language Smart Expense Bar**:
   - Type quick expenses (e.g., *"Goa Shack Dinner 2400 paid by Rahul split with everyone"*) to auto-fill amount, category, and participants.
 - **📜 Complete Ledger History & CSV Export**:
@@ -173,7 +174,7 @@ npm run dev
 ### 3. Lint, Test & Build
 ```bash
 npm run lint     # oxlint static checks (0 errors)
-npm test         # Vitest suite (17/17 tests passing)
+npm test         # Vitest suite (19/19 tests passing)
 npm run build    # TypeScript check + Vite production bundle
 ```
 

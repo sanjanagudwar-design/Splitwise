@@ -1,29 +1,42 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import {
   X,
+  Plus,
   Sparkles,
   Calendar,
-  Tag,
   FileText,
-  AlertCircle,
-  Plus,
-  Users,
   Paperclip,
+  AlertCircle,
   Check,
+  Users,
+  Tag,
+  Repeat,
+  Trash2,
+  ReceiptText,
 } from 'lucide-react';
-import { type Group, type Expense } from '../../api/mockData';
+import { type Group, type Expense, type User } from '../../api/mockData';
 import { api } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { calculateSplits } from '../../lib/splitCalculator';
 import { formatCurrency, rupeesToPaise } from '../../lib/formatters';
 
+interface ItemizedLine {
+  id: string;
+  name: string;
+  priceRupees: string;
+  memberIds: string[];
+}
+
 interface AddExpenseModalProps {
-  group: Group;
+  group?: Group;
   availableGroups?: Group[];
+  initialFriend?: User;
+  editingExpense?: Expense;
   isOpen: boolean;
   onClose: () => void;
-  onExpenseAdded: (expense: Expense) => void;
+  onExpenseAdded?: (expense: Expense) => void;
 }
 
 const getTodayDate = () => new Date().toISOString().split('T')[0];
@@ -31,74 +44,127 @@ const getTodayDate = () => new Date().toISOString().split('T')[0];
 export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
   group,
   availableGroups,
+  initialFriend,
+  editingExpense,
   isOpen,
   onClose,
   onExpenseAdded,
 }) => {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const allUsers = api.getAllUsers();
+  const allGroups = availableGroups || api.getGroups();
 
-  const [selectedGroupId, setSelectedGroupId] = useState<string>(group.id);
+  const initialGroupId = editingExpense
+    ? editingExpense.groupId
+    : group
+    ? group.id
+    : 'non_group';
+
+  const [selectedGroupId, setSelectedGroupId] = useState<string>(initialGroupId);
   const activeGroup =
-    (availableGroups && availableGroups.find((g) => g.id === selectedGroupId)) || group;
+    selectedGroupId === 'non_group'
+      ? undefined
+      : allGroups.find((g) => g.id === selectedGroupId) || group;
 
-  // Natural language query input
+  // Candidate participants: group members if inside a group, else all friends + current user
+  const candidateMembers: User[] = activeGroup
+    ? activeGroup.members
+    : allUsers;
+
+  // Smart natural-language bar
   const [smartPrompt, setSmartPrompt] = useState('');
   const [isParsingSmart, setIsParsingSmart] = useState(false);
 
-  // Form states
-  const [description, setDescription] = useState('');
-  const [amountRupees, setAmountRupees] = useState<string>('');
-  const [category, setCategory] = useState<Expense['category']>('Food');
-  const [date, setDate] = useState<string>(getTodayDate);
-  const [notes, setNotes] = useState('');
-  const [receiptName, setReceiptName] = useState<string | null>(null);
+  // Core expense fields
+  const [description, setDescription] = useState(editingExpense?.description || '');
+  const [amountRupees, setAmountRupees] = useState<string>(
+    editingExpense ? (editingExpense.amountPaise / 100).toString() : ''
+  );
+  const [category, setCategory] = useState<Expense['category']>(
+    editingExpense?.category || 'Food'
+  );
+  const [date, setDate] = useState<string>(editingExpense?.date || getTodayDate);
+  const [notes, setNotes] = useState(editingExpense?.notes || '');
+  const [recurrence, setRecurrence] = useState<'none' | 'weekly' | 'monthly'>(
+    editingExpense?.recurrence || 'none'
+  );
+  const [receiptName, setReceiptName] = useState<string | null>(
+    editingExpense?.receiptUrl ? 'attached-receipt.jpg' : null
+  );
   const [fileError, setFileError] = useState<string | null>(null);
 
-  // Tip & GST Calculator Helper
+  // GST & Tip helper
   const [showTaxHelper, setShowTaxHelper] = useState(false);
   const [baseAmount, setBaseAmount] = useState<string>('');
   const [gstPercent, setGstPercent] = useState<number>(0);
   const [tipPercent, setTipPercent] = useState<number>(0);
 
-  // Payers: default to current user (if in group) or first member paying 100%
-  const defaultPayerId =
-    user && activeGroup.members.some((m) => m.id === user.id)
-      ? user.id
-      : activeGroup.members[0]?.id || '';
-  const [isMultiplePayers, setIsMultiplePayers] = useState(false);
-  const [singlePayerId, setSinglePayerId] = useState<string>(defaultPayerId);
-  const [customPayerAmounts, setCustomPayerAmounts] = useState<Record<string, number>>({});
-
-  // Split participants: default to all members
-  const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>(
-    activeGroup.members.map((m) => m.id)
+  // Payers
+  const [isMultiplePayers, setIsMultiplePayers] = useState<boolean>(
+    editingExpense ? editingExpense.paidBy.length > 1 : false
   );
-  const [splitType, setSplitType] = useState<'equal' | 'exact' | 'percentage' | 'shares'>('equal');
-  const [customSplitValues, setCustomSplitValues] = useState<Record<string, number>>({});
+  const [showPayerEditor, setShowPayerEditor] = useState<boolean>(false);
+  const defaultSinglePayer = editingExpense
+    ? editingExpense.paidBy[0]?.userId || user?.id || candidateMembers[0]?.id || ''
+    : user && candidateMembers.some((m) => m.id === user.id)
+    ? user.id
+    : candidateMembers[0]?.id || '';
+  const [singlePayerId, setSinglePayerId] = useState<string>(defaultSinglePayer);
+  const [customPayerAmounts, setCustomPayerAmounts] = useState<Record<string, number>>(() => {
+    if (!editingExpense) return {};
+    const map: Record<string, number> = {};
+    editingExpense.paidBy.forEach((p) => {
+      map[p.userId] = p.amountPaise / 100;
+    });
+    return map;
+  });
 
-  // Update participants/default payer when user switches group inside modal
-  const handleGroupSwitch = (nextGroupId: string) => {
-    setSelectedGroupId(nextGroupId);
-    const nextGroup = availableGroups?.find((g) => g.id === nextGroupId);
-    if (nextGroup) {
-      const payer =
-        user && nextGroup.members.some((m) => m.id === user.id)
-          ? user.id
-          : nextGroup.members[0]?.id || '';
-      setSinglePayerId(payer);
-      setSelectedMemberIds(nextGroup.members.map((m) => m.id));
-      setCustomPayerAmounts({});
-      setCustomSplitValues({});
+  // Split participants
+  const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>(() => {
+    if (editingExpense) {
+      return editingExpense.splits.map((s) => s.userId);
     }
-  };
+    if (initialFriend && user) {
+      return [user.id, initialFriend.id];
+    }
+    if (activeGroup) {
+      return activeGroup.members.map((m) => m.id);
+    }
+    return user ? [user.id] : [];
+  });
 
-  // Keyboard accessibility: Close on Escape key
+  const [splitType, setSplitType] = useState<
+    'equal' | 'exact' | 'percentage' | 'shares' | 'adjustment' | 'itemized'
+  >(editingExpense?.splitType || 'equal');
+
+  const [customSplitValues, setCustomSplitValues] = useState<Record<string, number>>(() => {
+    if (!editingExpense) return {};
+    const map: Record<string, number> = {};
+    editingExpense.splits.forEach((s) => {
+      if (editingExpense.splitType === 'percentage') map[s.userId] = s.percentage ?? 0;
+      else if (editingExpense.splitType === 'shares') map[s.userId] = s.shares ?? 1;
+      else if (editingExpense.splitType === 'exact' || editingExpense.splitType === 'itemized') {
+        map[s.userId] = s.amountPaise;
+      }
+    });
+    return map;
+  });
+
+  // Itemized receipt builder state
+  const [items, setItems] = useState<ItemizedLine[]>([
+    {
+      id: 'item_1',
+      name: 'Main Dish / Item 1',
+      priceRupees: '',
+      memberIds: selectedMemberIds,
+    },
+  ]);
+  const [itemizedTaxPct, setItemizedTaxPct] = useState<number>(5);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
+      if (e.key === 'Escape') onClose();
     };
     if (isOpen) {
       window.addEventListener('keydown', handleKeyDown);
@@ -106,73 +172,136 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
-  const totalPaise = rupeesToPaise(parseFloat(amountRupees) || 0);
+  const handleGroupSwitch = (nextGroupId: string) => {
+    setSelectedGroupId(nextGroupId);
+    if (nextGroupId === 'non_group') {
+      const defaults = initialFriend && user ? [user.id, initialFriend.id] : user ? [user.id] : [];
+      setSelectedMemberIds(defaults);
+      if (user) setSinglePayerId(user.id);
+    } else {
+      const nextGroup = allGroups.find((g) => g.id === nextGroupId);
+      if (nextGroup) {
+        const payer =
+          user && nextGroup.members.some((m) => m.id === user.id)
+            ? user.id
+            : nextGroup.members[0]?.id || '';
+        setSinglePayerId(payer);
+        setSelectedMemberIds(nextGroup.members.map((m) => m.id));
+      }
+    }
+    setCustomPayerAmounts({});
+    setCustomSplitValues({});
+  };
 
-  // Validate multiple payers sum
+  // Compute itemized breakdown when splitType === 'itemized'
+  const computeItemizedMap = (): {
+    perUserPaise: Record<string, number>;
+    totalPaise: number;
+  } => {
+    const perUserPaise: Record<string, number> = {};
+    selectedMemberIds.forEach((id) => {
+      perUserPaise[id] = 0;
+    });
+
+    let subtotalPaise = 0;
+    items.forEach((item) => {
+      const itemPaise = rupeesToPaise(Math.max(0, parseFloat(item.priceRupees) || 0));
+      if (itemPaise <= 0) return;
+      const participants = item.memberIds.filter((id) => selectedMemberIds.includes(id));
+      const targets = participants.length > 0 ? participants : selectedMemberIds;
+      if (targets.length === 0) return;
+
+      subtotalPaise += itemPaise;
+      const base = Math.floor(itemPaise / targets.length);
+      const rem = itemPaise % targets.length;
+      targets.forEach((uid, idx) => {
+        perUserPaise[uid] = (perUserPaise[uid] || 0) + base + (idx < rem ? 1 : 0);
+      });
+    });
+
+    const taxMultiplier = 1 + Math.max(0, itemizedTaxPct) / 100;
+    const totalWithTaxPaise = Math.round(subtotalPaise * taxMultiplier);
+    if (subtotalPaise > 0 && totalWithTaxPaise > subtotalPaise) {
+      let allocated = 0;
+      const entries = Object.entries(perUserPaise);
+      entries.forEach(([uid, sub]) => {
+        const scaled = Math.floor((sub * totalWithTaxPaise) / subtotalPaise);
+        perUserPaise[uid] = scaled;
+        allocated += scaled;
+      });
+      const rem = totalWithTaxPaise - allocated;
+      const activeIds = entries.filter(([, v]) => v > 0).map(([id]) => id);
+      const fallbackIds = activeIds.length > 0 ? activeIds : selectedMemberIds;
+      for (let i = 0; i < rem && fallbackIds.length > 0; i++) {
+        const uid = fallbackIds[i % fallbackIds.length];
+        perUserPaise[uid] = (perUserPaise[uid] || 0) + 1;
+      }
+    }
+
+    return { perUserPaise, totalPaise: totalWithTaxPaise };
+  };
+
+  const itemizedData = splitType === 'itemized' ? computeItemizedMap() : null;
+  const totalPaise =
+    splitType === 'itemized' && itemizedData
+      ? itemizedData.totalPaise
+      : rupeesToPaise(Math.max(0, parseFloat(amountRupees) || 0));
+
   const totalPaidByPayersPaise = isMultiplePayers
-    ? activeGroup.members.reduce(
+    ? candidateMembers.reduce(
         (sum, m) => sum + rupeesToPaise(Math.max(0, customPayerAmounts[m.id] || 0)),
         0
       )
     : totalPaise;
-  const isPayerMismatch = isMultiplePayers && totalPaise > 0 && totalPaidByPayersPaise !== totalPaise;
+  const isPayerMismatch =
+    isMultiplePayers && totalPaise > 0 && totalPaidByPayersPaise !== totalPaise;
   const payerDifferencePaise = totalPaise - totalPaidByPayersPaise;
 
-  // Calculate live split preview
   const splitResult = calculateSplits(
     totalPaise,
     selectedMemberIds,
     splitType,
-    customSplitValues
+    splitType === 'itemized' && itemizedData ? itemizedData.perUserPaise : customSplitValues
   );
 
-  // Smart prompt parser simulation (to be connected to Claude API backend later)
   const handleSmartParse = () => {
     if (!smartPrompt.trim()) return;
     setIsParsingSmart(true);
 
     setTimeout(() => {
       const lower = smartPrompt.toLowerCase();
-      // Extract amount
       const amountMatch = lower.match(/(?:₹|\brs\.?|inr)?\s*(\d+(?:\.\d{1,2})?)/i);
-      if (amountMatch) {
-        setAmountRupees(amountMatch[1]);
-      }
+      if (amountMatch) setAmountRupees(amountMatch[1]);
 
-      // Detect description & category
-      if (lower.includes('dinner') || lower.includes('lunch') || lower.includes('food') || lower.includes('restaurant')) {
-        setDescription('Dinner & Food');
+      if (lower.includes('dinner') || lower.includes('lunch') || lower.includes('food') || lower.includes('coffee')) {
+        setDescription(smartPrompt.split('split')[0].trim() || 'Dinner & Food');
         setCategory('Food');
       } else if (lower.includes('cab') || lower.includes('uber') || lower.includes('petrol') || lower.includes('fuel')) {
-        setDescription('Cab & Transport');
+        setDescription(smartPrompt.split('split')[0].trim() || 'Cab & Transport');
         setCategory('Transport');
       } else if (lower.includes('wifi') || lower.includes('electricity') || lower.includes('bill') || lower.includes('rent')) {
-        setDescription('Utility Bill');
+        setDescription(smartPrompt.split('split')[0].trim() || 'Utility Bill');
         setCategory('Utilities');
-      } else if (lower.includes('movie') || lower.includes('drinks') || lower.includes('outing')) {
-        setDescription('Outing & Entertainment');
-        setCategory('Entertainment');
       } else {
         setDescription(smartPrompt.split('split')[0].trim() || 'Shared Expense');
       }
 
-      // Check matched group members
-      const matched = activeGroup.members.filter((m) =>
+      const matched = candidateMembers.filter((m) =>
         lower.includes(m.name.toLowerCase().split(' ')[0])
       );
       if (matched.length > 0) {
-        const userInGroup = user && activeGroup.members.some((m) => m.id === user.id);
+        const userInCandidates = user && candidateMembers.some((m) => m.id === user.id);
         const combined = new Set([
-          ...(userInGroup && user ? [user.id] : []),
+          ...(userInCandidates && user ? [user.id] : []),
           ...matched.map((m) => m.id),
         ]);
         setSelectedMemberIds(Array.from(combined).filter(Boolean));
       }
 
       setIsParsingSmart(false);
-    }, 300);
+    }, 200);
   };
 
   const handleMemberToggle = (memberId: string) => {
@@ -190,9 +319,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
   const handleApplyTaxAndTip = () => {
     const base = parseFloat(baseAmount) || 0;
     if (base <= 0) return;
-    const gstAmt = (base * gstPercent) / 100;
-    const tipAmt = (base * tipPercent) / 100;
-    const finalTotal = (base + gstAmt + tipAmt).toFixed(2);
+    const finalTotal = (base * (1 + (gstPercent + tipPercent) / 100)).toFixed(2);
     setAmountRupees(finalTotal);
     setShowTaxHelper(false);
   };
@@ -200,7 +327,6 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     setFileError(null);
     const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
     if (!validTypes.includes(file.type)) {
@@ -211,7 +337,6 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
       setFileError('File size exceeds 5 MB limit.');
       return;
     }
-
     setReceiptName(file.name);
   };
 
@@ -219,15 +344,13 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
     e.preventDefault();
     const cleanDesc = sanitize(description);
     const cleanNotes = notes ? sanitize(notes) : undefined;
-
     if (!cleanDesc || totalPaise <= 0 || !splitResult.isValid || isPayerMismatch) return;
 
-    // Prepare paidBy
     let paidBy: { userId: string; amountPaise: number }[] = [];
     if (!isMultiplePayers) {
       paidBy = [{ userId: singlePayerId, amountPaise: totalPaise }];
     } else {
-      paidBy = activeGroup.members
+      paidBy = candidateMembers
         .filter((m) => (customPayerAmounts[m.id] || 0) > 0)
         .map((m) => ({
           userId: m.id,
@@ -235,8 +358,8 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
         }));
     }
 
-    const created = api.addExpense({
-      groupId: activeGroup.id,
+    const payload: Omit<Expense, 'id' | 'createdAt'> = {
+      groupId: selectedGroupId,
       description: cleanDesc,
       amountPaise: totalPaise,
       category,
@@ -245,10 +368,17 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
       splits: splitResult.splits,
       splitType,
       notes: cleanNotes,
-      receiptUrl: receiptName ? 'https://images.unsplash.com/photo-1554415707-9e49fe04e84d' : undefined,
-    });
+      recurrence,
+      receiptUrl: receiptName
+        ? editingExpense?.receiptUrl || 'https://images.unsplash.com/photo-1554415707-9e49fe04e84d'
+        : undefined,
+    };
 
-    onExpenseAdded(created);
+    const saved = editingExpense
+      ? api.updateExpense(editingExpense.id, payload)
+      : api.addExpense(payload);
+
+    onExpenseAdded?.(saved);
     onClose();
   };
 
@@ -263,84 +393,118 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
     'General',
   ];
 
-  return (
+  const singlePayerUser = candidateMembers.find((m) => m.id === singlePayerId);
+  const splitLabelMap: Record<typeof splitType, string> = {
+    equal: 'equally',
+    exact: 'unequally',
+    percentage: 'by %',
+    shares: 'by shares',
+    adjustment: '+/- adj',
+    itemized: 'by items',
+  };
+
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm overflow-y-auto"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm overflow-y-auto"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={t('expense.addNew')}
+        aria-label={editingExpense ? 'Edit expense' : t('expense.addNew')}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl bg-card border border-border rounded-3xl shadow-2xl p-6 sm:p-8 my-8 max-h-[90vh] overflow-y-auto"
+        className="w-full max-w-xl bg-card border border-border rounded-2xl shadow-2xl overflow-hidden my-6 max-h-[92vh] flex flex-col"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-border mb-5">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-              <Plus className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-lg font-bold text-text">{t('expense.addNew')}</h2>
-              {availableGroups && availableGroups.length > 1 ? (
-                <select
-                  value={activeGroup.id}
-                  onChange={(e) => handleGroupSwitch(e.target.value)}
-                  className="mt-0.5 text-xs font-semibold text-primary bg-transparent border-b border-primary/30 focus:outline-none cursor-pointer"
-                >
-                  {availableGroups.map((g) => (
-                    <option key={g.id} value={g.id} className="bg-card text-text">
-                      {g.name}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <p className="text-xs text-muted">{activeGroup.name}</p>
-              )}
-            </div>
+        {/* Classic Splitwise Solid Teal Dialog Header */}
+        <div className="px-5 py-3.5 bg-[#0F766E] text-white flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2">
+            <Plus className="w-5 h-5" />
+            <h2 className="text-base font-extrabold tracking-tight">
+              {editingExpense ? 'Edit expense' : t('expense.addNew')}
+            </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label={t('common.close')}
-            className="p-2 rounded-xl text-muted hover:text-text hover:bg-bg transition-colors"
+            className="p-1 rounded-lg text-white/80 hover:text-white hover:bg-white/15 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* 1. Smart Text Input at Top */}
-        <div className="mb-6 p-3.5 rounded-2xl bg-primary/5 border border-primary/20 space-y-2">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-primary">
-            <Sparkles className="w-4 h-4" />
-            <span>AI Natural Language Parser</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              value={smartPrompt}
-              onChange={(e) => setSmartPrompt(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleSmartParse())}
-              placeholder={t('expense.smartInputPlaceholder')}
-              className="flex-1 px-3 py-2 text-xs rounded-xl border border-border bg-card text-text placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-primary/30"
-            />
-            <button
-              type="button"
-              onClick={handleSmartParse}
-              disabled={isParsingSmart || !smartPrompt.trim()}
-              className="px-3 py-2 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary-hover disabled:opacity-50 transition-colors shrink-0"
-            >
-              {isParsingSmart ? 'Parsing...' : 'Parse'}
-            </button>
-          </div>
-        </div>
+        {/* Scrollable Body */}
+        <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4 overflow-y-auto">
+          {/* "With you and:" Scope + Participant Chips */}
+          <div className="p-3 rounded-xl bg-bg border border-border space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-bold text-muted flex items-center gap-1.5">
+                <Users className="w-3.5 h-3.5 text-primary" />
+                <span>With you and:</span>
+              </span>
+              <select
+                value={selectedGroupId}
+                onChange={(e) => handleGroupSwitch(e.target.value)}
+                className="px-2.5 py-1 rounded-lg border border-border bg-card text-text text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary/30"
+              >
+                <option value="non_group">No group (1-on-1 / Friends)</option>
+                {allGroups.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    Group: {g.name}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
-          {/* Description & Amount */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="flex flex-wrap gap-1.5">
+              {candidateMembers.map((m) => {
+                const isSelected = selectedMemberIds.includes(m.id);
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => handleMemberToggle(m.id)}
+                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-all ${
+                      isSelected
+                        ? 'bg-primary text-white shadow-sm'
+                        : 'bg-card border border-border text-muted hover:text-text'
+                    }`}
+                  >
+                    <span>{m.id === user?.id ? t('common.you') : m.name.split(' ')[0]}</span>
+                    {isSelected && <Check className="w-3 h-3" />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Optional Quick Natural-Language Helper */}
+          {!editingExpense && (
+            <div className="flex items-center gap-2 p-2 rounded-xl bg-primary/5 border border-primary/20">
+              <Sparkles className="w-4 h-4 text-primary shrink-0 ml-1" />
+              <input
+                type="text"
+                value={smartPrompt}
+                onChange={(e) => setSmartPrompt(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleSmartParse())}
+                placeholder="Quick fill: e.g. Dinner 1200 with Priya and Soham"
+                className="flex-1 bg-transparent text-xs text-text placeholder:text-muted/70 focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={handleSmartParse}
+                disabled={isParsingSmart || !smartPrompt.trim()}
+                className="px-2.5 py-1 rounded-lg bg-primary text-white text-[11px] font-bold disabled:opacity-40"
+              >
+                Auto-fill
+              </button>
+            </div>
+          )}
+
+          {/* Classic Splitwise Description + Bold Amount Block */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-text uppercase tracking-wider mb-1">
+              <label className="block text-[11px] font-bold text-muted uppercase tracking-wider mb-1">
                 {t('expense.description')} *
               </label>
               <input
@@ -348,30 +512,31 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
                 required
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder={t('expense.descriptionPlaceholder')}
-                className="w-full px-4 py-2.5 rounded-xl border border-border bg-bg text-text text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                placeholder="Enter a description"
+                className="w-full px-3.5 py-2.5 rounded-xl border-b-2 border-border focus:border-primary bg-bg text-text text-sm font-semibold focus:outline-none"
               />
             </div>
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-semibold text-text uppercase tracking-wider">
+                <label className="text-[11px] font-bold text-muted uppercase tracking-wider">
                   {t('expense.amount')} *
                 </label>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowTaxHelper(!showTaxHelper);
-                    if (!baseAmount && amountRupees) setBaseAmount(amountRupees);
-                  }}
-                  className="text-[11px] font-bold text-accent hover:underline flex items-center gap-1"
-                >
-                  <Sparkles className="w-3 h-3" />
-                  <span>{showTaxHelper ? 'Hide GST/Tip' : '+ GST & Tip Calc'}</span>
-                </button>
+                {splitType !== 'itemized' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowTaxHelper(!showTaxHelper);
+                      if (!baseAmount && amountRupees) setBaseAmount(amountRupees);
+                    }}
+                    className="text-[11px] font-bold text-accent hover:underline"
+                  >
+                    {showTaxHelper ? 'Hide GST' : '+ GST & Tip'}
+                  </button>
+                )}
               </div>
               <div className="relative">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-muted">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 font-black text-muted">
                   ₹
                 </span>
                 <input
@@ -379,25 +544,28 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
                   step="0.01"
                   min="0.01"
                   required
-                  value={amountRupees}
+                  readOnly={splitType === 'itemized'}
+                  value={
+                    splitType === 'itemized'
+                      ? (totalPaise / 100).toFixed(2)
+                      : amountRupees
+                  }
                   onChange={(e) => setAmountRupees(e.target.value)}
                   placeholder="0.00"
-                  className="w-full pl-8 pr-4 py-2.5 rounded-xl border border-border bg-bg text-text text-sm font-mono font-bold focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  className="w-full pl-7 pr-3 py-2.5 rounded-xl border-b-2 border-border focus:border-primary bg-bg text-text text-base font-mono font-black focus:outline-none"
                 />
               </div>
             </div>
           </div>
 
-          {/* Tax (GST) & Tip Calculator Helper Drawer */}
-          {showTaxHelper && (
-            <div className="p-3.5 rounded-2xl bg-accent/5 border border-accent/20 space-y-3 animate-in fade-in duration-150">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-accent">Tax (GST) & Tip Calculator</span>
-                <span className="text-[11px] text-muted">Auto-computes final bill total</span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          {/* GST & Tip Helper */}
+          {showTaxHelper && splitType !== 'itemized' && (
+            <div className="p-3 rounded-xl bg-accent/5 border border-accent/25 space-y-2.5 text-xs">
+              <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="text-[10px] font-bold uppercase text-muted block mb-1">Pre-Tax Subtotal (₹)</label>
+                  <label className="text-[10px] font-bold uppercase text-muted block mb-1">
+                    Subtotal (₹)
+                  </label>
                   <input
                     type="number"
                     min="0"
@@ -405,19 +573,21 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
                     value={baseAmount}
                     onChange={(e) => setBaseAmount(e.target.value)}
                     placeholder="1000"
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-border bg-bg text-xs font-mono"
+                    className="w-full px-2 py-1 rounded-lg border border-border bg-card font-mono"
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold uppercase text-muted block mb-1">GST Rate</label>
+                  <label className="text-[10px] font-bold uppercase text-muted block mb-1">
+                    GST %
+                  </label>
                   <div className="flex gap-1">
                     {[0, 5, 12, 18].map((pct) => (
                       <button
                         key={pct}
                         type="button"
                         onClick={() => setGstPercent(pct)}
-                        className={`flex-1 py-1 rounded text-[11px] font-bold ${
-                          gstPercent === pct ? 'bg-primary text-white' : 'bg-bg border border-border text-muted'
+                        className={`flex-1 py-1 rounded font-bold ${
+                          gstPercent === pct ? 'bg-primary text-white' : 'bg-card border border-border text-muted'
                         }`}
                       >
                         {pct}%
@@ -426,15 +596,17 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
                   </div>
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold uppercase text-muted block mb-1">Tip</label>
+                  <label className="text-[10px] font-bold uppercase text-muted block mb-1">
+                    Tip %
+                  </label>
                   <div className="flex gap-1">
                     {[0, 5, 10].map((pct) => (
                       <button
                         key={pct}
                         type="button"
                         onClick={() => setTipPercent(pct)}
-                        className={`flex-1 py-1 rounded text-[11px] font-bold ${
-                          tipPercent === pct ? 'bg-primary text-white' : 'bg-bg border border-border text-muted'
+                        className={`flex-1 py-1 rounded font-bold ${
+                          tipPercent === pct ? 'bg-primary text-white' : 'bg-card border border-border text-muted'
                         }`}
                       >
                         {pct}%
@@ -443,202 +615,141 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
                   </div>
                 </div>
               </div>
-              <div className="flex items-center justify-between pt-2 border-t border-accent/15">
-                <span className="text-xs font-semibold text-text">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-text">
                   Total: ₹{((parseFloat(baseAmount) || 0) * (1 + (gstPercent + tipPercent) / 100)).toFixed(2)}
                 </span>
                 <button
                   type="button"
                   onClick={handleApplyTaxAndTip}
-                  className="px-3 py-1 rounded-lg bg-accent text-white text-xs font-bold shadow-sm hover:opacity-90 transition-opacity"
+                  className="px-3 py-1 rounded-lg bg-accent text-white font-bold"
                 >
-                  Apply to Amount
+                  Apply
                 </button>
               </div>
             </div>
           )}
 
-          {/* Category & Date */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-text uppercase tracking-wider mb-1 flex items-center gap-1.5">
-                <Tag className="w-3.5 h-3.5 text-muted" />
-                <span>{t('expense.category')}</span>
-              </label>
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value as Expense['category'])}
-                className="w-full px-3 py-2.5 rounded-xl border border-border bg-bg text-text text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
-              >
-                {categories.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {t(`categories.${cat}`)}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-text uppercase tracking-wider mb-1 flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-muted" />
-                <span>{t('expense.date')}</span>
-              </label>
-              <input
-                type="date"
-                required
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-border bg-bg text-text text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
-              />
-            </div>
-          </div>
-
-          {/* Paid By (Supports Multiple Payers) */}
-          <div className="p-4 rounded-2xl bg-bg border border-border space-y-3">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-text uppercase tracking-wider">
-                {t('expense.paidBy')}
-              </label>
-              <button
-                type="button"
-                onClick={() => setIsMultiplePayers(!isMultiplePayers)}
-                className="text-xs text-primary font-semibold hover:underline"
-              >
-                {isMultiplePayers ? 'Single Payer' : t('expense.multiplePayers')}
-              </button>
-            </div>
-
-            {!isMultiplePayers ? (
-              <div className="flex flex-wrap gap-2">
-                {activeGroup.members.map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => setSinglePayerId(m.id)}
-                    className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-                      singlePayerId === m.id
-                        ? 'bg-primary text-white shadow-sm ring-2 ring-primary/30'
-                        : 'bg-card border border-border text-text hover:bg-card/70'
-                    }`}
-                  >
-                    <div
-                      className={`w-5 h-5 rounded-full ${m.avatarColor || 'bg-primary'} text-white text-[9px] font-bold flex items-center justify-center uppercase`}
-                    >
-                      {m.name.slice(0, 2)}
-                    </div>
-                    <span>{m.id === user?.id ? t('common.you') : m.name}</span>
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <p className="text-[11px] text-muted">
-                  Specify how much each person paid towards the total:
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {activeGroup.members.map((m) => (
-                    <div
-                      key={m.id}
-                      className="flex items-center justify-between p-2 rounded-xl bg-card border border-border text-xs"
-                    >
-                      <span className="font-medium truncate max-w-[120px]">{m.name}</span>
-                      <div className="flex items-center gap-1">
-                        <span className="text-muted">₹</span>
-                        <input
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          placeholder="0"
-                          value={customPayerAmounts[m.id] || ''}
-                          onChange={(e) =>
-                            setCustomPayerAmounts({
-                              ...customPayerAmounts,
-                              [m.id]: Math.max(0, parseFloat(e.target.value) || 0),
-                            })
-                          }
-                          className="w-20 px-2 py-1 rounded-lg border border-border bg-bg text-right font-mono font-semibold"
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {isPayerMismatch && (
-                  <div className="mt-2 p-2 rounded-xl bg-danger/10 border border-danger/20 text-danger text-xs font-semibold flex items-center gap-1.5">
-                    <AlertCircle className="w-4 h-4 shrink-0" />
-                    <span>
-                      {payerDifferencePaise > 0
-                        ? `Payer mismatch: ₹${(payerDifferencePaise / 100).toFixed(2)} remaining to be assigned to payers.`
-                        : `Payer mismatch: Total paid exceeds bill by ₹${(Math.abs(payerDifferencePaise) / 100).toFixed(2)}.`}
-                    </span>
-                  </div>
-                )}
-              </div>
+          {/* Classic Splitwise Pill Sentence: "Paid by [you] and split [equally]" */}
+          <div className="p-3 rounded-xl bg-bg border border-border flex flex-wrap items-center justify-center gap-1.5 text-xs font-medium text-text">
+            <span>Paid by</span>
+            <button
+              type="button"
+              onClick={() => setShowPayerEditor(!showPayerEditor)}
+              className="px-2.5 py-1 rounded-full bg-card border border-primary/40 text-primary font-bold hover:bg-primary/10 transition-colors"
+            >
+              {isMultiplePayers
+                ? 'multiple people'
+                : singlePayerUser?.id === user?.id
+                ? 'you'
+                : singlePayerUser?.name.split(' ')[0] || 'select'}
+            </button>
+            <span>and split</span>
+            <span className="px-2.5 py-1 rounded-full bg-primary/10 border border-primary/30 text-primary font-bold">
+              {splitLabelMap[splitType]}
+            </span>
+            {totalPaise > 0 && splitType === 'equal' && selectedMemberIds.length > 0 && (
+              <span className="text-muted ml-1">
+                ({formatCurrency(totalPaise / 100 / selectedMemberIds.length)}/person)
+              </span>
             )}
           </div>
 
-          {/* Member chips to select who is involved */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="text-xs font-semibold text-text uppercase tracking-wider flex items-center gap-1.5">
-                <Users className="w-3.5 h-3.5 text-muted" />
-                <span>{t('expense.splitWith')} ({selectedMemberIds.length})</span>
-              </label>
-              <button
-                type="button"
-                onClick={() => setSelectedMemberIds(activeGroup.members.map((m) => m.id))}
-                className="text-[11px] text-primary hover:underline font-semibold"
-              >
-                Select All
-              </button>
-            </div>
+          {/* Payer Editor Drawer */}
+          {showPayerEditor && (
+            <div className="p-3.5 rounded-xl bg-bg border border-border space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-muted">
+                  Choose Payer(s)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsMultiplePayers(!isMultiplePayers)}
+                  className="text-xs font-bold text-primary hover:underline"
+                >
+                  {isMultiplePayers ? 'Switch to single payer' : 'Multiple people paid'}
+                </button>
+              </div>
 
-            <div className="flex flex-wrap gap-2">
-              {activeGroup.members.map((m) => {
-                const isSelected = selectedMemberIds.includes(m.id);
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => handleMemberToggle(m.id)}
-                    className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-                      isSelected
-                        ? 'bg-primary/10 border-2 border-primary text-primary'
-                        : 'bg-bg border border-border text-muted opacity-60'
-                    }`}
-                  >
-                    <div
-                      className={`w-5 h-5 rounded-full ${m.avatarColor || 'bg-primary'} text-white text-[9px] font-bold flex items-center justify-center uppercase`}
+              {!isMultiplePayers ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {candidateMembers.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setSinglePayerId(m.id)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold ${
+                        singlePayerId === m.id
+                          ? 'bg-primary text-white'
+                          : 'bg-card border border-border text-text'
+                      }`}
                     >
-                      {m.name.slice(0, 2)}
-                    </div>
-                    <span>{m.id === user?.id ? t('common.you') : m.name}</span>
-                    {isSelected && <Check className="w-3.5 h-3.5 ml-0.5 text-primary" />}
-                  </button>
-                );
-              })}
+                      {m.id === user?.id ? t('common.you') : m.name}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {candidateMembers.map((m) => (
+                      <div
+                        key={m.id}
+                        className="flex items-center justify-between p-2 rounded-lg bg-card border border-border text-xs"
+                      >
+                        <span className="font-medium truncate max-w-[110px]">{m.name}</span>
+                        <div className="flex items-center gap-1">
+                          <span className="text-muted">₹</span>
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            placeholder="0"
+                            value={customPayerAmounts[m.id] || ''}
+                            onChange={(e) =>
+                              setCustomPayerAmounts({
+                                ...customPayerAmounts,
+                                [m.id]: Math.max(0, parseFloat(e.target.value) || 0),
+                              })
+                            }
+                            className="w-20 px-2 py-1 rounded border border-border bg-bg text-right font-mono font-semibold"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  {isPayerMismatch && (
+                    <p className="text-xs text-danger font-semibold flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5" />
+                      <span>
+                        {payerDifferencePaise > 0
+                          ? `₹${(payerDifferencePaise / 100).toFixed(2)} left to assign to payers.`
+                          : `Paid exceeds total by ₹${(Math.abs(payerDifferencePaise) / 100).toFixed(2)}.`}
+                      </span>
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
-          </div>
+          )}
 
-          {/* Split Type Switcher */}
+          {/* 6 Splitwise Split Modes */}
           <div>
-            <label className="block text-xs font-semibold text-text uppercase tracking-wider mb-2">
-              {t('expense.splitType')}
-            </label>
-            <div className="grid grid-cols-4 p-1 rounded-2xl bg-bg border border-border text-xs font-semibold">
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-1 p-1 rounded-xl bg-bg border border-border text-[11px] font-bold">
               {(
                 [
-                  { type: 'equal', label: t('expense.splitEqual') },
-                  { type: 'exact', label: t('expense.splitExact') },
-                  { type: 'percentage', label: t('expense.splitPercentage') },
-                  { type: 'shares', label: t('expense.splitShares') },
+                  { type: 'equal', label: '= Equal' },
+                  { type: 'exact', label: '1.23 Exact' },
+                  { type: 'percentage', label: '% Pct' },
+                  { type: 'shares', label: 'Shares' },
+                  { type: 'adjustment', label: '+/- Adj' },
+                  { type: 'itemized', label: 'Itemized' },
                 ] as const
               ).map((tab) => (
                 <button
                   key={tab.type}
                   type="button"
                   onClick={() => setSplitType(tab.type)}
-                  className={`py-2 rounded-xl text-center transition-all ${
+                  className={`py-1.5 px-1 rounded-lg transition-all truncate ${
                     splitType === tab.type
                       ? 'bg-primary text-white shadow-sm'
                       : 'text-muted hover:text-text'
@@ -650,37 +761,150 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
             </div>
           </div>
 
-          {/* Live Breakdown Preview */}
-          <div className="p-4 rounded-2xl bg-card border border-border shadow-soft space-y-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-muted block">
+          {/* Itemized Receipt Line-Item Builder */}
+          {splitType === 'itemized' && (
+            <div className="p-3.5 rounded-xl bg-bg border border-border space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-text flex items-center gap-1.5">
+                  <ReceiptText className="w-4 h-4 text-primary" />
+                  <span>Receipt Line Items</span>
+                </span>
+                <div className="flex items-center gap-1.5 text-[11px]">
+                  <span className="text-muted font-semibold">Tax & Tip %:</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="50"
+                    value={itemizedTaxPct}
+                    onChange={(e) => setItemizedTaxPct(Math.max(0, parseFloat(e.target.value) || 0))}
+                    className="w-12 px-1.5 py-0.5 rounded border border-border bg-card text-center font-mono font-bold"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                {items.map((item, idx) => (
+                  <div key={item.id} className="p-2.5 rounded-lg bg-card border border-border space-y-2 text-xs">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={item.name}
+                        onChange={(e) => {
+                          const next = [...items];
+                          next[idx].name = e.target.value;
+                          setItems(next);
+                        }}
+                        placeholder="Item name (e.g. Paneer Tikka)"
+                        className="flex-1 px-2 py-1 rounded border border-border bg-bg text-text font-medium"
+                      />
+                      <div className="flex items-center gap-1">
+                        <span className="text-muted">₹</span>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={item.priceRupees}
+                          onChange={(e) => {
+                            const next = [...items];
+                            next[idx].priceRupees = e.target.value;
+                            setItems(next);
+                          }}
+                          placeholder="0"
+                          className="w-20 px-2 py-1 rounded border border-border bg-bg text-right font-mono font-bold"
+                        />
+                      </div>
+                      {items.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => setItems(items.filter((i) => i.id !== item.id))}
+                          className="p-1 text-muted hover:text-danger"
+                          aria-label="Remove item"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap gap-1">
+                      {candidateMembers
+                        .filter((m) => selectedMemberIds.includes(m.id))
+                        .map((m) => {
+                          const checked = item.memberIds.includes(m.id);
+                          return (
+                            <button
+                              key={m.id}
+                              type="button"
+                              onClick={() => {
+                                const next = [...items];
+                                const cur = next[idx].memberIds;
+                                next[idx].memberIds = checked
+                                  ? cur.filter((id) => id !== m.id)
+                                  : [...cur, m.id];
+                                setItems(next);
+                              }}
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                checked
+                                  ? 'bg-primary/15 text-primary border border-primary/40'
+                                  : 'bg-bg border border-border text-muted'
+                              }`}
+                            >
+                              {m.id === user?.id ? 'You' : m.name.split(' ')[0]}
+                            </button>
+                          );
+                        })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setItems([
+                    ...items,
+                    {
+                      id: `item_${Date.now()}`,
+                      name: `Item ${items.length + 1}`,
+                      priceRupees: '',
+                      memberIds: selectedMemberIds,
+                    },
+                  ])
+                }
+                className="text-xs font-bold text-primary hover:underline flex items-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add another item</span>
+              </button>
+            </div>
+          )}
+
+          {/* Live Per-Person Split Preview */}
+          <div className="p-3.5 rounded-xl bg-card border border-border space-y-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted block">
               {t('expense.livePreview')}
             </span>
 
             <div className="divide-y divide-border">
-              {activeGroup.members
+              {candidateMembers
                 .filter((m) => selectedMemberIds.includes(m.id))
                 .map((m) => {
                   const split = splitResult.splits.find((s) => s.userId === m.id);
                   const sharePaise = split?.amountPaise || 0;
 
                   return (
-                    <div
-                      key={m.id}
-                      className="py-2 flex items-center justify-between text-xs"
-                    >
+                    <div key={m.id} className="py-2 flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2">
                         <div
                           className={`w-6 h-6 rounded-full ${m.avatarColor || 'bg-primary'} text-white text-[9px] font-bold flex items-center justify-center uppercase`}
                         >
                           {m.name.slice(0, 2)}
                         </div>
-                        <span className="font-medium text-text">
+                        <span className="font-semibold text-text">
                           {m.id === user?.id ? t('common.you') : m.name}
                         </span>
                       </div>
 
-                      {/* Custom inputs if exact/percentage/shares */}
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-2.5">
                         {splitType === 'exact' && (
                           <div className="flex items-center gap-1">
                             <span className="text-muted">₹</span>
@@ -735,11 +959,29 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
                               }}
                               className="w-14 px-2 py-1 rounded border border-border bg-bg text-center font-mono"
                             />
-                            <span className="text-muted">share(s)</span>
+                            <span className="text-muted">sh</span>
+                          </div>
+                        )}
+                        {splitType === 'adjustment' && (
+                          <div className="flex items-center gap-1">
+                            <span className="text-muted font-mono">+/-₹</span>
+                            <input
+                              type="number"
+                              step="0.01"
+                              value={customSplitValues[m.id] ? customSplitValues[m.id] / 100 : ''}
+                              onChange={(e) =>
+                                setCustomSplitValues({
+                                  ...customSplitValues,
+                                  [m.id]: rupeesToPaise(parseFloat(e.target.value) || 0),
+                                })
+                              }
+                              placeholder="0"
+                              className="w-16 px-2 py-1 rounded border border-border bg-bg text-right font-mono"
+                            />
                           </div>
                         )}
 
-                        <span className="font-mono font-bold text-text min-w-[70px] text-right">
+                        <span className="font-mono font-bold text-text min-w-[68px] text-right">
                           {formatCurrency(sharePaise / 100)}
                         </span>
                       </div>
@@ -748,9 +990,8 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
                 })}
             </div>
 
-            {/* Mismatch Warning in Red */}
             {!splitResult.isValid && totalPaise > 0 && (
-              <div className="mt-3 p-2.5 rounded-xl bg-danger/10 border border-danger/20 text-danger text-xs font-semibold flex items-center gap-2">
+              <div className="mt-2 p-2 rounded-lg bg-danger/10 border border-danger/20 text-danger text-xs font-semibold flex items-center gap-1.5">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>
                   {splitResult.remainingPaise > 0
@@ -765,79 +1006,106 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
             )}
           </div>
 
-          {/* Notes & Optional Receipt Photo */}
-          <div className="space-y-3">
+          {/* Date, Category & Recurrence Metadata Pills */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div>
-              <label className="block text-xs font-semibold text-text uppercase tracking-wider mb-1 flex items-center gap-1.5">
-                <FileText className="w-3.5 h-3.5 text-muted" />
-                <span>{t('expense.notes')}</span>
+              <label className="text-[10px] font-bold text-muted uppercase flex items-center gap-1 mb-1">
+                <Calendar className="w-3 h-3" /> Date
               </label>
               <input
-                type="text"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder={t('expense.notesPlaceholder')}
-                className="w-full px-4 py-2 rounded-xl border border-border bg-bg text-text text-xs focus:outline-none focus:ring-2 focus:ring-primary/40"
+                type="date"
+                required
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="w-full px-2.5 py-2 rounded-xl border border-border bg-bg text-text text-xs font-semibold"
               />
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-text uppercase tracking-wider mb-1 flex items-center gap-1.5 cursor-pointer">
-                <Paperclip className="w-3.5 h-3.5 text-muted" />
-                <span>{t('expense.receipt')} (Max 5MB)</span>
+              <label className="text-[10px] font-bold text-muted uppercase flex items-center gap-1 mb-1">
+                <Tag className="w-3 h-3" /> Category
               </label>
-              <div className="flex items-center gap-2">
-                <label className="px-3 py-1.5 rounded-xl border border-border bg-bg text-muted hover:text-text hover:bg-card text-xs font-medium cursor-pointer transition-colors flex items-center gap-1.5">
-                  <Paperclip className="w-3.5 h-3.5" />
-                  <span>{receiptName || 'Choose file (JPG, PNG, PDF)...'}</span>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,application/pdf"
-                    onChange={handleFileUpload}
-                    className="hidden"
-                  />
-                </label>
-                {receiptName && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setReceiptName(null);
-                      setFileError(null);
-                    }}
-                    className="text-xs text-danger hover:underline"
-                  >
-                    Remove
-                  </button>
-                )}
-              </div>
-              {fileError && (
-                <p className="mt-1.5 text-xs text-danger font-medium flex items-center gap-1">
-                  <AlertCircle className="w-3.5 h-3.5" />
-                  <span>{fileError}</span>
-                </p>
-              )}
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value as Expense['category'])}
+                className="w-full px-2.5 py-2 rounded-xl border border-border bg-bg text-text text-xs font-semibold"
+              >
+                {categories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {t(`categories.${cat}`)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="text-[10px] font-bold text-muted uppercase flex items-center gap-1 mb-1">
+                <Repeat className="w-3 h-3" /> Repeat
+              </label>
+              <select
+                value={recurrence}
+                onChange={(e) => setRecurrence(e.target.value as 'none' | 'weekly' | 'monthly')}
+                className="w-full px-2.5 py-2 rounded-xl border border-border bg-bg text-text text-xs font-semibold"
+              >
+                <option value="none">Never</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+              </select>
             </div>
           </div>
 
-          {/* Actions */}
-          <div className="pt-3 border-t border-border flex items-center justify-end gap-3">
+          {/* Notes & Receipt */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="relative">
+              <FileText className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Add notes..."
+                className="w-full pl-8 pr-3 py-2 rounded-xl border border-border bg-bg text-text text-xs"
+              />
+            </div>
+            <div>
+              <label className="w-full px-3 py-2 rounded-xl border border-border bg-bg text-muted hover:text-text text-xs font-medium cursor-pointer flex items-center gap-1.5 truncate">
+                <Paperclip className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{receiptName || 'Attach receipt (JPG/PNG/PDF)'}</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,application/pdf"
+                  onChange={handleFileUpload}
+                  className="hidden"
+                />
+              </label>
+              {fileError && <p className="text-[11px] text-danger mt-1">{fileError}</p>}
+            </div>
+          </div>
+
+          {/* Footer Buttons */}
+          <div className="pt-3 border-t border-border flex items-center justify-end gap-2.5">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl text-xs font-semibold text-muted hover:bg-bg transition-colors"
+              className="px-4 py-2 rounded-xl text-xs font-semibold text-muted hover:bg-bg"
             >
               {t('expense.cancel')}
             </button>
             <button
               type="submit"
-              disabled={!splitResult.isValid || totalPaise <= 0 || !description.trim() || isPayerMismatch}
+              disabled={
+                !splitResult.isValid ||
+                totalPaise <= 0 ||
+                !description.trim() ||
+                isPayerMismatch
+              }
               className="btn-primary text-xs font-bold !py-2.5 !px-5 shadow-md"
             >
-              {t('expense.saveExpense')}
+              {editingExpense ? 'Save changes' : t('expense.saveExpense')}
             </button>
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

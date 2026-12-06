@@ -1,663 +1,375 @@
-import React, { useState, useEffect } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
-import confetti from 'canvas-confetti';
+import React, { useState } from 'react';
+import { Link, Navigate } from 'react-router-dom';
 import {
   Plus,
-  ArrowRight,
+  ArrowRightLeft,
+  List,
+  BarChart3,
+  CheckCircle2,
+  MessageCircle,
   Users,
-  Clock,
-  CheckCircle,
-  Smartphone,
-  Send,
-  Sparkles,
-  QrCode,
-  ArrowUpRight,
-  ArrowDownLeft,
-  Search,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { api } from '../api/client';
-import { getUserOverallBalance, calculateBalances, simplifyDebts } from '../lib/balanceUtils';
-import { formatCurrency, paiseToRupees, rupeesToPaise } from '../lib/formatters';
+import { useEvenlyData } from '../lib/useEvenlyData';
+import { getFriendBalances, getUserOverallBalance } from '../lib/balanceUtils';
+import { formatCurrency, paiseToRupees } from '../lib/formatters';
 import { CountUp } from '../components/ui/CountUp';
-import { QRCodeSVG } from 'qrcode.react';
 import { AddExpenseModal } from '../components/expense/AddExpenseModal';
-import { type Group } from '../api/mockData';
 
 export const DashboardPage: React.FC = () => {
-  const { t } = useTranslation();
   const { user } = useAuth();
-  const navigate = useNavigate();
+  const { currentUser, groups, expenses, friends } = useEvenlyData();
 
-  const [isCreatingGroup, setIsCreatingGroup] = useState(false);
-  const [newGroupName, setNewGroupName] = useState('');
-  const [newGroupCategory, setNewGroupCategory] = useState<'Trip' | 'Apartment' | 'Work' | 'Other'>('Trip');
-
-  // Add Expense modal state
+  const [viewMode, setViewMode] = useState<'list' | 'chart'>('list');
   const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
-  const [selectedGroupForExpense, setSelectedGroupForExpense] = useState<Group | null>(null);
-
-  // Group search & filter
-  const [searchQuery, setSearchQuery] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<string>('All');
-
-  // AI Smart Split Quick Bar state
-  const [quickPrompt, setQuickPrompt] = useState('');
-  const [quickPromptSuccess, setQuickPromptSuccess] = useState<string | null>(null);
-
-  // UPI QR Modal state
-  const [showQrModal, setShowQrModal] = useState(false);
-  const [refreshKey, setRefreshKey] = useState(0);
-
-  // Keyboard accessibility
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setIsCreatingGroup(false);
-        setShowQrModal(false);
-        setIsAddExpenseOpen(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
 
   if (!user) {
     return <Navigate to="/login" replace />;
   }
 
-  const groups = api.getGroups();
-  const allExpenses = api.getExpenses();
-  const activities = api.getActivities();
-
+  const friendSummaries = getFriendBalances(currentUser.id, expenses, groups, friends);
   const { netPaise, totalOwedPaise, totalOwePaise } = getUserOverallBalance(
-    user.id,
-    allExpenses,
-    groups
+    currentUser.id,
+    expenses,
+    groups,
+    friends
   );
 
-  // Direct settlements involving current user
-  const directTransfers: { from: string; to: string; amountPaise: number; groupName: string; isUserPayer: boolean; isUserReceiver: boolean }[] = [];
-  groups.forEach((g) => {
-    const gExpenses = allExpenses.filter((e) => e.groupId === g.id);
-    const simplified = simplifyDebts(gExpenses, g.members);
-    simplified.forEach((tx) => {
-      const isUserPayer = tx.fromUserId === user.id;
-      const isUserReceiver = tx.toUserId === user.id;
-      if (isUserPayer || isUserReceiver) {
-        directTransfers.push({
-          from: tx.fromUserName,
-          to: tx.toUserName,
-          amountPaise: tx.amountPaise,
-          groupName: g.name,
-          isUserPayer,
-          isUserReceiver,
-        });
-      }
-    });
-  });
+  const youOweList = friendSummaries
+    .filter((f) => f.netPaise < 0)
+    .sort((a, b) => a.netPaise - b.netPaise);
+  const owedToYouList = friendSummaries
+    .filter((f) => f.netPaise > 0)
+    .sort((a, b) => b.netPaise - a.netPaise);
 
-  const handleCreateGroup = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newGroupName.trim()) return;
-    const allUsers = api.getAllUsers();
-    const memberIds = allUsers.slice(0, 4).map((u) => u.id);
-    const created = api.createGroup(newGroupName.trim(), newGroupCategory, memberIds);
-    setNewGroupName('');
-    setIsCreatingGroup(false);
-    navigate(`/group/${created.id}`);
+  const maxAbsPaise = Math.max(
+    1,
+    ...friendSummaries.map((f) => Math.abs(f.netPaise))
+  );
+
+  const handleWhatsAppRemind = (friendName: string, amountPaise: number, upiId?: string) => {
+    const amt = formatCurrency(paiseToRupees(amountPaise));
+    const msg = `Hey ${friendName.split(' ')[0]}! Friendly reminder from Evenly to settle ${amt}.${
+      currentUser.upiId ? `\nPay via UPI: upi://pay?pa=${currentUser.upiId}&pn=${encodeURIComponent(currentUser.name)}&am=${paiseToRupees(amountPaise).toFixed(2)}&cu=INR` : ''
+    }`;
+    void upiId;
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, '_blank');
   };
-
-  const handleOpenAddExpense = () => {
-    if (groups.length > 0) {
-      setSelectedGroupForExpense(groups[0]);
-      setIsAddExpenseOpen(true);
-    } else {
-      setIsCreatingGroup(true);
-    }
-  };
-
-  const handleQuickAiSplit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!quickPrompt.trim()) return;
-
-    const lower = quickPrompt.toLowerCase();
-    const amountMatch = lower.match(/(?:₹|\brs\.?|inr)?\s*(\d+(?:\.\d{1,2})?)/i);
-    const amount = amountMatch ? parseFloat(amountMatch[1]) : 600;
-    const targetGroup = groups[0];
-
-    if (!targetGroup) return;
-
-    const paise = rupeesToPaise(amount);
-    const memberCount = targetGroup.members.length;
-    const baseShare = Math.floor(paise / memberCount);
-    const remainder = paise % memberCount;
-
-    const splits = targetGroup.members.map((m, idx) => ({
-      userId: m.id,
-      amountPaise: baseShare + (idx < remainder ? 1 : 0),
-    }));
-
-    api.addExpense({
-      groupId: targetGroup.id,
-      description: quickPrompt.split('split')[0].trim() || 'Quick Shared Expense',
-      amountPaise: paise,
-      category: 'Food',
-      date: new Date().toISOString().split('T')[0],
-      paidBy: [{ userId: user.id, amountPaise: paise }],
-      splits,
-      splitType: 'equal',
-    });
-
-    confetti({
-      particleCount: 50,
-      spread: 60,
-      origin: { y: 0.6 },
-      colors: ['#0F766E', '#EA580C', '#16A34A'],
-    });
-
-    setQuickPromptSuccess(`Added ₹${amount} expense to ${targetGroup.name}!`);
-    setQuickPrompt('');
-    setRefreshKey((k) => k + 1);
-    setTimeout(() => setQuickPromptSuccess(null), 3500);
-  };
-
-  const getCategoryEmoji = (category: string) => {
-    switch (category) {
-      case 'Trip':
-        return '🏖️';
-      case 'Apartment':
-        return '🏠';
-      case 'Work':
-        return '💼';
-      default:
-        return '👥';
-    }
-  };
-
-  // Filter groups
-  const filteredGroups = groups.filter((g) => {
-    const matchesCategory = categoryFilter === 'All' || g.category === categoryFilter;
-    const matchesSearch = g.name.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesSearch;
-  });
 
   return (
-    <div key={refreshKey} className="space-y-8 max-w-7xl mx-auto">
-      {/* 1. EXECUTIVE HEADER: Greeting & Primary Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-border">
-        <div>
-          <div className="flex items-center gap-2 mb-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-xs font-semibold text-muted uppercase tracking-wider">
-              Financial Status: Active & Synced
-            </span>
-            <span className="text-xs font-mono text-muted">• {user.upiId}</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-text tracking-tight">
-            Welcome back, {user.name.split(' ')[0]} 👋
+    <div className="space-y-5">
+      {/* MAIN SPLITWISE CENTER PANEL */}
+      <div className="rounded-xl bg-card border border-border shadow-sm overflow-hidden">
+        {/* Classic Splitwise Dashboard Header Bar */}
+        <div className="px-4 sm:px-6 py-4 bg-bg/60 border-b border-border flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-xl sm:text-2xl font-black text-text tracking-tight">
+            Dashboard
           </h1>
-          <p className="text-xs sm:text-sm text-muted mt-0.5">
-            Here is your exact financial breakdown and pending settlements.
-          </p>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsAddExpenseOpen(true)}
+              className="btn-coral text-xs sm:text-sm font-bold !py-2 !px-3.5 flex items-center gap-1.5"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add an expense</span>
+            </button>
+            <Link
+              to="/settle-up"
+              id="tour-settle-link"
+              className="btn-primary text-xs sm:text-sm font-bold !py-2 !px-3.5 flex items-center gap-1.5"
+            >
+              <ArrowRightLeft className="w-4 h-4" />
+              <span>Settle up</span>
+            </Link>
+          </div>
         </div>
 
-        {/* Primary Action Buttons */}
-        <div className="flex items-center gap-2.5 shrink-0">
-          <button
-            onClick={handleOpenAddExpense}
-            className="btn-primary text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Expense</span>
-          </button>
-          <Link
-            to="/settle-up"
-            className="btn-coral text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm"
-          >
-            <Smartphone className="w-4 h-4" />
-            <span>Settle Up</span>
-          </Link>
-          <button
-            onClick={() => setIsCreatingGroup(true)}
-            className="btn-secondary text-xs sm:text-sm font-semibold flex items-center gap-1.5"
-          >
-            <Plus className="w-4 h-4 text-muted" />
-            <span>New Group</span>
-          </button>
-        </div>
-      </div>
+        {/* Classic 3-Column Balance Strip */}
+        <div
+          id="tour-summary-cards"
+          className="grid grid-cols-3 divide-x divide-border border-b border-border bg-card text-center"
+        >
+          <div className="py-4 px-2 sm:px-4">
+            <span className="text-[11px] font-bold text-muted block mb-0.5">total balance</span>
+            <div
+              className={`text-sm sm:text-xl font-black font-mono ${
+                netPaise > 0 ? 'text-[#16A34A]' : netPaise < 0 ? 'text-[#EA580C]' : 'text-muted'
+              }`}
+            >
+              <CountUp
+                value={paiseToRupees(Math.abs(netPaise))}
+                prefix={netPaise > 0 ? '+' : netPaise < 0 ? '-' : ''}
+              />
+            </div>
+          </div>
 
-      {/* 2. THREE SOLID EXECUTIVE BALANCE METRIC CARDS */}
-      <div id="tour-summary-cards" className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        {/* Card 1: You are owed */}
-        <div className="p-6 rounded-2xl bg-card border border-border shadow-sm hover:border-emerald-500/40 transition-colors space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs uppercase font-extrabold tracking-wider text-muted">
-              You are owed
-            </span>
-            <span className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600">
-              <ArrowDownLeft className="w-4 h-4" />
-            </span>
+          <div className="py-4 px-2 sm:px-4">
+            <span className="text-[11px] font-bold text-muted block mb-0.5">you owe</span>
+            <div className="text-sm sm:text-xl font-black font-mono text-[#EA580C]">
+              <CountUp value={paiseToRupees(totalOwePaise)} />
+            </div>
           </div>
-          <div className="text-3xl font-black font-mono text-[#16A34A] tracking-tight">
-            <CountUp value={paiseToRupees(totalOwedPaise)} prefix="+" />
+
+          <div className="py-4 px-2 sm:px-4">
+            <span className="text-[11px] font-bold text-muted block mb-0.5">you are owed</span>
+            <div className="text-sm sm:text-xl font-black font-mono text-[#16A34A]">
+              <CountUp value={paiseToRupees(totalOwedPaise)} />
+            </div>
           </div>
-          <p className="text-xs text-muted">
-            Incoming funds from friends across active circles
-          </p>
         </div>
 
-        {/* Card 2: You owe */}
-        <div className="p-6 rounded-2xl bg-card border border-border shadow-xs hover:border-orange-500/40 transition-colors space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs uppercase font-extrabold tracking-wider text-muted">
-              You owe
-            </span>
-            <span className="p-1.5 rounded-lg bg-orange-500/10 text-orange-600">
-              <ArrowUpRight className="w-4 h-4" />
-            </span>
+        {/* Classic Splitwise "YOU OWE / YOU ARE OWED" Sub-Header + View Toggle */}
+        <div className="px-4 sm:px-6 py-2.5 bg-bg/40 border-b border-border flex items-center justify-between text-xs">
+          <div className="hidden md:grid grid-cols-2 flex-1 font-extrabold uppercase tracking-wider text-muted text-[11px]">
+            <span>YOU OWE</span>
+            <span className="pl-6">YOU ARE OWED</span>
           </div>
-          <div className="text-3xl font-black font-mono text-[#EA580C] tracking-tight">
-            <CountUp value={paiseToRupees(totalOwePaise)} prefix="-" />
-          </div>
-          <p className="text-xs text-muted">
-            Pending settlements to friends
-          </p>
-        </div>
-
-        {/* Card 3: Net Balance */}
-        <div className="p-6 rounded-2xl bg-card border border-border shadow-xs space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs uppercase font-extrabold tracking-wider text-muted">
-              Total Net Balance
-            </span>
-            <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-bg border border-border text-muted">
-              {netPaise > 0 ? 'In Credit' : netPaise < 0 ? 'In Debt' : 'Settled'}
-            </span>
-          </div>
-          <div
-            className={`text-3xl font-black font-mono tracking-tight ${
-              netPaise > 0 ? 'text-[#16A34A]' : netPaise < 0 ? 'text-[#EA580C]' : 'text-text'
-            }`}
-          >
-            <CountUp
-              value={paiseToRupees(Math.abs(netPaise))}
-              prefix={netPaise > 0 ? '+' : netPaise < 0 ? '-' : ''}
-            />
-          </div>
-          <p className="text-xs text-muted">
-            {netPaise === 0
-              ? 'All even! You have no outstanding debts.'
-              : netPaise > 0
-              ? 'You are in positive net credit overall.'
-              : 'You have a net outstanding balance.'}
-          </p>
-        </div>
-      </div>
-
-      {/* 3. SLEEK NATURAL-LANGUAGE QUICK SPLIT BAR */}
-      <div className="p-3.5 sm:p-4 rounded-2xl bg-card border border-border shadow-xs flex flex-col sm:flex-row sm:items-center gap-3">
-        <div className="flex items-center gap-2 text-primary shrink-0">
-          <Sparkles className="w-4 h-4 text-[#EA580C]" />
-          <span className="text-xs font-bold uppercase tracking-wide text-text">
-            Smart Quick Split:
+          <span className="md:hidden font-extrabold uppercase tracking-wider text-muted text-[11px]">
+            BALANCES
           </span>
+
+          <div className="flex items-center rounded-lg border border-border bg-card p-0.5 text-[11px] font-bold">
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              className={`px-2.5 py-1 rounded-md flex items-center gap-1 transition-colors ${
+                viewMode === 'list' ? 'bg-primary text-white' : 'text-muted hover:text-text'
+              }`}
+            >
+              <List className="w-3.5 h-3.5" />
+              <span>view as list</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('chart')}
+              className={`px-2.5 py-1 rounded-md flex items-center gap-1 transition-colors ${
+                viewMode === 'chart' ? 'bg-primary text-white' : 'text-muted hover:text-text'
+              }`}
+            >
+              <BarChart3 className="w-3.5 h-3.5" />
+              <span>view as chart</span>
+            </button>
+          </div>
         </div>
 
-        <form onSubmit={handleQuickAiSplit} className="flex-1 flex items-center gap-2">
-          <input
-            type="text"
-            value={quickPrompt}
-            onChange={(e) => setQuickPrompt(e.target.value)}
-            placeholder="e.g. Goa Shack Dinner 2400 paid by Rahul split with everyone"
-            className="flex-1 px-3.5 py-2 rounded-xl border border-border bg-bg text-text text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/30"
-          />
-          <button
-            type="submit"
-            disabled={!quickPrompt.trim()}
-            className="btn-primary text-xs font-bold !py-2 !px-4 flex items-center gap-1.5 shrink-0"
-          >
-            <span>Split</span>
-            <Send className="w-3.5 h-3.5" />
-          </button>
-        </form>
+        {/* Content Body: List Mode vs Chart Mode */}
+        {viewMode === 'list' ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-border">
+            {/* LEFT COLUMN: YOU OWE */}
+            <div className="p-4 sm:p-5 space-y-3">
+              <span className="md:hidden text-[11px] font-extrabold uppercase tracking-wider text-muted block">
+                YOU OWE
+              </span>
 
-        {quickPromptSuccess && (
-          <div className="px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 text-xs font-bold flex items-center gap-1.5">
-            <CheckCircle className="w-3.5 h-3.5" />
-            <span>{quickPromptSuccess}</span>
+              {youOweList.length === 0 ? (
+                <div className="py-8 text-center text-xs text-muted space-y-1.5">
+                  <CheckCircle2 className="w-7 h-7 text-[#16A34A] mx-auto opacity-80" />
+                  <p className="font-semibold text-text">You do not owe anything!</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {youOweList.map((item) => (
+                    <Link
+                      key={item.friend.id}
+                      to={`/friend/${item.friend.id}`}
+                      className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-bg transition-colors group"
+                    >
+                      <div
+                        className={`w-9 h-9 rounded-full ${item.friend.avatarColor || 'bg-primary'} text-white text-xs font-bold flex items-center justify-center uppercase shrink-0 mt-0.5`}
+                      >
+                        {item.friend.name.slice(0, 2)}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="text-sm font-bold text-text group-hover:text-primary truncate">
+                            {item.friend.name}
+                          </span>
+                          <span className="text-xs font-mono font-black text-[#EA580C] shrink-0">
+                            you owe {formatCurrency(Math.abs(item.netPaise) / 100)}
+                          </span>
+                        </div>
+                        <div className="mt-1 space-y-0.5 text-[11px] text-muted">
+                          {item.breakdown.map((b) => (
+                            <p key={b.groupId} className="truncate">
+                              You {b.netPaise < 0 ? 'owe' : 'get back'}{' '}
+                              <span className="font-mono font-semibold text-text">
+                                {formatCurrency(Math.abs(b.netPaise) / 100)}
+                              </span>{' '}
+                              for &ldquo;{b.label}&rdquo;
+                            </p>
+                          ))}
+                        </div>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* RIGHT COLUMN: YOU ARE OWED */}
+            <div className="p-4 sm:p-5 space-y-3">
+              <span className="md:hidden text-[11px] font-extrabold uppercase tracking-wider text-muted block">
+                YOU ARE OWED
+              </span>
+
+              {owedToYouList.length === 0 ? (
+                <div className="py-8 text-center text-xs text-muted space-y-1.5">
+                  <CheckCircle2 className="w-7 h-7 text-muted mx-auto opacity-60" />
+                  <p className="font-semibold text-text">You are not owed any money.</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {owedToYouList.map((item) => (
+                    <div
+                      key={item.friend.id}
+                      className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-bg transition-colors group"
+                    >
+                      <div
+                        className={`w-9 h-9 rounded-full ${item.friend.avatarColor || 'bg-primary'} text-white text-xs font-bold flex items-center justify-center uppercase shrink-0 mt-0.5`}
+                      >
+                        {item.friend.name.slice(0, 2)}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <Link
+                            to={`/friend/${item.friend.id}`}
+                            className="text-sm font-bold text-text hover:text-primary truncate"
+                          >
+                            {item.friend.name}
+                          </Link>
+                          <span className="text-xs font-mono font-black text-[#16A34A] shrink-0">
+                            owes you {formatCurrency(item.netPaise / 100)}
+                          </span>
+                        </div>
+                        <div className="mt-1 space-y-0.5 text-[11px] text-muted">
+                          {item.breakdown.map((b) => (
+                            <p key={b.groupId} className="truncate">
+                              {item.friend.name.split(' ')[0]}{' '}
+                              {b.netPaise > 0 ? 'owes you' : 'gets back'}{' '}
+                              <span className="font-mono font-semibold text-text">
+                                {formatCurrency(Math.abs(b.netPaise) / 100)}
+                              </span>{' '}
+                              for &ldquo;{b.label}&rdquo;
+                            </p>
+                          ))}
+                        </div>
+                        <div className="mt-1.5 flex items-center gap-3 text-[11px] font-bold">
+                          <Link
+                            to={`/friend/${item.friend.id}`}
+                            className="text-primary hover:underline"
+                          >
+                            View details
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleWhatsAppRemind(
+                                item.friend.name,
+                                item.netPaise,
+                                item.friend.upiId
+                              )
+                            }
+                            className="text-[#16A34A] hover:underline flex items-center gap-1"
+                          >
+                            <MessageCircle className="w-3 h-3" />
+                            <span>Remind</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
+          /* Chart View Mode (Splitwise Balance Chart) */
+          <div className="p-5 sm:p-6 space-y-3">
+            {friendSummaries.filter((f) => f.netPaise !== 0).length === 0 ? (
+              <p className="text-center text-xs text-muted py-8">
+                Everyone is settled up — no open balances to chart!
+              </p>
+            ) : (
+              friendSummaries
+                .filter((f) => f.netPaise !== 0)
+                .sort((a, b) => b.netPaise - a.netPaise)
+                .map((item) => {
+                  const pct = Math.max(8, Math.round((Math.abs(item.netPaise) / maxAbsPaise) * 100));
+                  const isPositive = item.netPaise > 0;
+                  return (
+                    <Link
+                      key={item.friend.id}
+                      to={`/friend/${item.friend.id}`}
+                      className="block p-2.5 rounded-xl hover:bg-bg transition-colors space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-bold text-text">{item.friend.name}</span>
+                        <span
+                          className={`font-mono font-black ${
+                            isPositive ? 'text-[#16A34A]' : 'text-[#EA580C]'
+                          }`}
+                        >
+                          {isPositive ? '+' : '-'}
+                          {formatCurrency(Math.abs(item.netPaise) / 100)}
+                        </span>
+                      </div>
+                      <div className="h-2.5 w-full bg-bg border border-border rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${
+                            isPositive ? 'bg-[#16A34A]' : 'bg-[#EA580C]'
+                          }`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </Link>
+                  );
+                })
+            )}
           </div>
         )}
       </div>
 
-      {/* 4. TWO-COLUMN EXECUTIVE MASTER ARCHITECTURE */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* LEFT COLUMN (65% / 8 cols): Circles & Active Groups */}
-        <div id="tour-groups-section" className="lg:col-span-8 space-y-5">
-          {/* Group Header & Search/Filter Controls */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Users className="w-5 h-5 text-primary" />
-              <h2 className="text-lg font-black text-text">Your Groups & Circles</h2>
-              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
-                {groups.length}
-              </span>
-            </div>
-
-            {/* Filter pills & search */}
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-muted absolute left-2.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Filter groups..."
-                  className="pl-8 pr-3 py-1.5 rounded-lg border border-border bg-bg text-xs font-medium focus:outline-none focus:ring-1 focus:ring-primary w-36 sm:w-44"
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1 bg-bg p-1 rounded-lg border border-border">
-                {['All', 'Trip', 'Apartment', 'Work', 'Other'].map((cat) => (
-                  <button
-                    key={cat}
-                    onClick={() => setCategoryFilter(cat)}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors ${
-                      categoryFilter === cat
-                        ? 'bg-card text-primary shadow-sm'
-                        : 'text-muted hover:text-text'
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Group Cards Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {filteredGroups.map((group) => {
-              const groupExpenses = allExpenses.filter((e) => e.groupId === group.id);
-              const balances = calculateBalances(groupExpenses, group.members);
-              const userBal = balances[user.id]?.netPaise || 0;
-
-              return (
-                <Link
-                  key={group.id}
-                  to={`/group/${group.id}`}
-                  className="p-5 rounded-2xl bg-card border border-border shadow-xs hover:border-primary/40 hover:shadow-sm transition-all flex flex-col justify-between group"
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-bg border border-border flex items-center gap-1.5">
-                        <span>{getCategoryEmoji(group.category)}</span>
-                        <span className="text-text">{group.category}</span>
-                      </span>
-
-                      {/* Member Avatars */}
-                      <div className="flex -space-x-1.5 overflow-hidden">
-                        {group.members.slice(0, 4).map((m) => (
-                          <div
-                            key={m.id}
-                            className={`inline-block h-6 w-6 rounded-full ring-2 ring-card ${m.avatarColor || 'bg-primary'} text-white text-[9px] font-bold flex items-center justify-center uppercase`}
-                            title={m.name}
-                          >
-                            {m.name.slice(0, 2)}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div>
-                      <h3 className="font-extrabold text-base text-text group-hover:text-primary transition-colors">
-                        {group.name}
-                      </h3>
-                      <p className="text-xs text-muted mt-0.5">
-                        {group.members.length} members • {groupExpenses.length} expenses
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-5 pt-3 border-t border-border flex items-center justify-between">
-                    <div>
-                      <span className="text-[10px] text-muted block uppercase font-bold tracking-wider">
-                        {userBal > 0 ? 'You are owed' : userBal < 0 ? 'You owe' : 'Status'}
-                      </span>
-                      <span
-                        className={`text-sm font-black font-mono ${
-                          userBal > 0 ? 'text-[#16A34A]' : userBal < 0 ? 'text-[#EA580C]' : 'text-muted'
-                        }`}
-                      >
-                        {userBal === 0 ? 'All settled' : formatCurrency(Math.abs(userBal) / 100)}
-                      </span>
-                    </div>
-                    <div className="w-7 h-7 rounded-lg bg-bg border border-border flex items-center justify-center text-muted group-hover:text-primary group-hover:border-primary/40 group-hover:translate-x-0.5 transition-all">
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
+      {/* Compact Active Groups Strip (also satisfies tour #tour-groups-section & tablet access) */}
+      <div
+        id="tour-groups-section"
+        className="rounded-xl bg-card border border-border shadow-sm p-4 sm:p-5 space-y-3"
+      >
+        <div className="flex items-center justify-between">
+          <h2 className="text-xs font-extrabold uppercase tracking-wider text-muted flex items-center gap-1.5">
+            <Users className="w-4 h-4 text-primary" />
+            <span>Your Active Groups ({groups.length})</span>
+          </h2>
+          <Link to="/groups" className="text-xs font-bold text-primary hover:underline">
+            View all groups
+          </Link>
         </div>
 
-        {/* RIGHT COLUMN (35% / 4 cols): Settle Up Widget & Activity */}
-        <div className="lg:col-span-4 space-y-6">
-          {/* Direct Settlement Action Card */}
-          <div className="p-5 rounded-2xl bg-card border border-border shadow-xs space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-text flex items-center gap-1.5">
-                <Smartphone className="w-4 h-4 text-[#EA580C]" />
-                <span>Instant Settle Up</span>
-              </h3>
-              <button
-                onClick={() => setShowQrModal(true)}
-                className="text-xs font-bold text-primary hover:underline flex items-center gap-1"
-              >
-                <QrCode className="w-3.5 h-3.5" />
-                <span>My QR</span>
-              </button>
-            </div>
-
-            {directTransfers.length > 0 ? (
-              <div className="space-y-2.5">
-                {directTransfers.slice(0, 3).map((tx, idx) => (
-                  <div
-                    key={idx}
-                    className="p-3 rounded-xl bg-bg border border-border/80 flex items-center justify-between text-xs"
-                  >
-                    <div>
-                      <div className="font-bold text-text">
-                        {tx.isUserPayer ? `Pay ${tx.to}` : `${tx.from} pays you`}
-                      </div>
-                      <div className="text-[10px] text-muted">{tx.groupName}</div>
-                    </div>
-                    <div className="text-right">
-                      <div
-                        className={`font-mono font-bold ${
-                          tx.isUserPayer ? 'text-[#EA580C]' : 'text-[#16A34A]'
-                        }`}
-                      >
-                        {formatCurrency(paiseToRupees(tx.amountPaise))}
-                      </div>
-                      <Link
-                        to="/settle-up"
-                        className="text-[10px] font-bold text-primary hover:underline"
-                      >
-                        {tx.isUserPayer ? 'Pay Now ➔' : 'Request ➔'}
-                      </Link>
-                    </div>
-                  </div>
-                ))}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {groups.map((g) => (
+            <Link
+              key={g.id}
+              to={`/group/${g.id}`}
+              className="p-3 rounded-xl bg-bg border border-border hover:border-primary/50 transition-colors flex items-center justify-between text-xs"
+            >
+              <div className="min-w-0">
+                <span className="font-bold text-text block truncate">{g.name}</span>
+                <span className="text-[10px] text-muted">{g.members.length} members</span>
               </div>
-            ) : (
-              <div className="p-4 rounded-xl bg-bg border border-border text-center text-xs text-muted">
-                No direct settlements pending. All even!
-              </div>
-            )}
-
-            <div className="pt-2 border-t border-border flex items-center justify-between text-[11px] text-muted">
-              <span>UPI: <span className="font-mono text-text font-bold">{user.upiId}</span></span>
-              <button
-                onClick={() => setShowQrModal(true)}
-                className="font-bold text-primary hover:underline"
-              >
-                Show QR
-              </button>
-            </div>
-          </div>
-
-          {/* Recent Activity Feed */}
-          <div className="p-5 rounded-2xl bg-card border border-border shadow-xs space-y-3.5">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-text flex items-center gap-1.5">
-                <Clock className="w-4 h-4 text-muted" />
-                <span>Recent Activity</span>
-              </h3>
-              <Link to="/history" className="text-xs font-bold text-primary hover:underline">
-                View all
-              </Link>
-            </div>
-
-            <div className="space-y-2.5">
-              {activities.slice(0, 5).map((activity) => (
-                <div
-                  key={activity.id}
-                  className="p-2.5 rounded-xl bg-bg border border-border text-xs space-y-1"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-text truncate max-w-[140px]">
-                      {activity.groupName}
-                    </span>
-                    <span className="text-[10px] text-muted font-mono">{activity.timestamp}</span>
-                  </div>
-                  <p className="text-muted leading-tight text-[11px]">{activity.description}</p>
-                </div>
-              ))}
-            </div>
-          </div>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-card border border-border text-primary shrink-0">
+                Open
+              </span>
+            </Link>
+          ))}
         </div>
       </div>
 
-      {/* UPI QR Modal */}
-      {showQrModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="w-full max-w-sm bg-card border border-border rounded-2xl p-6 shadow-xl text-center space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-border">
-              <h3 className="font-black text-base text-text">Your UPI QR</h3>
-              <button
-                onClick={() => setShowQrModal(false)}
-                className="p-1 rounded-lg text-muted hover:text-text"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="mx-auto w-48 h-48 p-3 rounded-xl bg-white shadow-sm flex items-center justify-center border border-slate-200">
-              <QRCodeSVG
-                value={`upi://pay?pa=${user.upiId || 'rahul@okaxis'}&pn=${encodeURIComponent(user.name)}&cu=INR`}
-                size={160}
-              />
-            </div>
-
-            <div className="space-y-1">
-              <p className="text-xs font-mono font-bold text-text">{user.upiId}</p>
-              <p className="text-[11px] text-muted">Scan with Google Pay, PhonePe, or Paytm</p>
-            </div>
-
-            <button
-              onClick={() => setShowQrModal(false)}
-              className="w-full btn-primary text-xs font-bold !py-2.5"
-            >
-              Done
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Create Group Modal */}
-      {isCreatingGroup && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="w-full max-w-md bg-card border border-border rounded-2xl p-6 shadow-xl space-y-4">
-            <div>
-              <h3 className="text-lg font-black text-text">
-                {t('dashboard.createGroup')}
-              </h3>
-              <p className="text-xs text-muted mt-1">
-                Give your new circle a name and category.
-              </p>
-            </div>
-
-            <form onSubmit={handleCreateGroup} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-text uppercase tracking-wider mb-1">
-                  Group Name *
-                </label>
-                <input
-                  type="text"
-                  autoFocus
-                  required
-                  value={newGroupName}
-                  onChange={(e) => setNewGroupName(e.target.value)}
-                  placeholder="e.g. Goa Trip, Flat 402, Friday Dinners"
-                  className="w-full px-3.5 py-2 rounded-xl border border-border bg-bg text-text text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 font-semibold"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-text uppercase tracking-wider mb-1">
-                  Category
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  {(['Trip', 'Apartment', 'Work', 'Other'] as const).map((cat) => (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => setNewGroupCategory(cat)}
-                      className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
-                        newGroupCategory === cat
-                          ? 'border-primary bg-primary/10 text-primary'
-                          : 'border-border bg-bg text-muted hover:text-text'
-                      }`}
-                    >
-                      <span>{getCategoryEmoji(cat)}</span>
-                      <span>{cat}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="pt-3 flex items-center justify-end gap-2 border-t border-border">
-                <button
-                  type="button"
-                  onClick={() => setIsCreatingGroup(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-muted hover:bg-bg transition-colors"
-                >
-                  {t('expense.cancel')}
-                </button>
-                <button type="submit" className="btn-primary text-xs font-bold !py-2 !px-4">
-                  {t('common.save')}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Global Add Expense Modal */}
-      {isAddExpenseOpen && selectedGroupForExpense && (
+      {isAddExpenseOpen && (
         <AddExpenseModal
-          group={selectedGroupForExpense}
           availableGroups={groups}
           isOpen={isAddExpenseOpen}
           onClose={() => setIsAddExpenseOpen(false)}
-          onExpenseAdded={() => {
-            setIsAddExpenseOpen(false);
-            setRefreshKey((k) => k + 1);
-          }}
         />
       )}
     </div>

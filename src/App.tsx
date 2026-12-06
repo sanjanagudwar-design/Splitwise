@@ -9,6 +9,9 @@ const AuthPage = lazy(() => import('./pages/AuthPage').then((m) => ({ default: m
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const GroupsListPage = lazy(() => import('./pages/GroupsListPage').then((m) => ({ default: m.GroupsListPage })));
 const GroupPage = lazy(() => import('./pages/GroupPage').then((m) => ({ default: m.GroupPage })));
+const FriendsListPage = lazy(() => import('./pages/FriendsListPage').then((m) => ({ default: m.FriendsListPage })));
+const FriendPage = lazy(() => import('./pages/FriendPage').then((m) => ({ default: m.FriendPage })));
+const AllExpensesPage = lazy(() => import('./pages/AllExpensesPage').then((m) => ({ default: m.AllExpensesPage })));
 const SettleUpPage = lazy(() => import('./pages/SettleUpPage').then((m) => ({ default: m.SettleUpPage })));
 const HistoryPage = lazy(() => import('./pages/HistoryPage').then((m) => ({ default: m.HistoryPage })));
 const InsightsPage = lazy(() => import('./pages/InsightsPage').then((m) => ({ default: m.InsightsPage })));
@@ -85,6 +88,36 @@ function App() {
             <ProtectedRoute>
               <Layout>
                 <GroupPage />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/friends"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <FriendsListPage />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/friend/:id"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <FriendPage />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/expenses"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <AllExpensesPage />
               </Layout>
             </ProtectedRoute>
           }

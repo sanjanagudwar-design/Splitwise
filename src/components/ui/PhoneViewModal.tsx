@@ -38,9 +38,10 @@ export const PhoneViewModal: React.FC<PhoneViewModalProps> = ({
   const iframeSrc = `${window.location.origin}${window.location.pathname}?phonePreview=1&v=${reloadNonce}${targetHash}`;
 
   const quickRoutes = [
-    { label: 'Home', hash: '#/' },
     { label: 'Login', hash: '#/login' },
     { label: 'Dashboard', hash: '#/dashboard' },
+    { label: 'Groups', hash: '#/groups' },
+    { label: 'Friends', hash: '#/friends' },
     { label: 'Goa Group', hash: '#/group/g1' },
     { label: 'UPI Settle', hash: '#/settle-up' },
   ];

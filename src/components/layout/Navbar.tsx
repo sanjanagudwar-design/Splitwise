@@ -52,6 +52,7 @@ export const Navbar: React.FC = () => {
   const navLinks = [
     { to: '/dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
     { to: '/groups', label: t('nav.groups'), icon: Users },
+    { to: '/friends', label: 'Friends', icon: UserIcon },
     { to: '/settle-up', label: t('nav.settleUp'), icon: ArrowRightLeft },
     { to: '/history', label: t('nav.history'), icon: History },
     { to: '/insights', label: t('nav.insights'), icon: PieChart },

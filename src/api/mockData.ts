@@ -14,18 +14,28 @@ export interface SplitItem {
   shares?: number;
 }
 
+export interface ExpenseComment {
+  id: string;
+  userId: string;
+  userName: string;
+  text: string;
+  createdAt: string;
+}
+
 export interface Expense {
   id: string;
-  groupId: string;
+  groupId: string; // Group ID or 'non_group' for direct 1-on-1 friend expenses
   description: string;
   amountPaise: number; // Total amount in paise
   category: 'Food' | 'Transport' | 'Utilities' | 'Entertainment' | 'Groceries' | 'Shopping' | 'Travel' | 'General';
   date: string;
   paidBy: { userId: string; amountPaise: number }[]; // Supports multiple payers
   splits: SplitItem[];
-  splitType: 'equal' | 'exact' | 'percentage' | 'shares';
+  splitType: 'equal' | 'exact' | 'percentage' | 'shares' | 'adjustment' | 'itemized';
   notes?: string;
   receiptUrl?: string;
+  recurrence?: 'none' | 'weekly' | 'monthly';
+  comments?: ExpenseComment[];
   createdAt: string;
 }
 
@@ -34,6 +44,7 @@ export interface Group {
   name: string;
   category: 'Trip' | 'Apartment' | 'Work' | 'Other';
   members: User[];
+  simplifyDebts?: boolean;
   createdAt: string;
   currency: string;
 }
@@ -75,6 +86,7 @@ export const DEMO_GROUPS: Group[] = [
     name: 'Goa Trip 2026',
     category: 'Trip',
     members: [DEMO_USERS[0], DEMO_USERS[1], DEMO_USERS[2], DEMO_USERS[3], DEMO_USERS[4]],
+    simplifyDebts: true,
     createdAt: '2026-11-01T10:00:00Z',
     currency: 'INR',
   },
@@ -83,6 +95,7 @@ export const DEMO_GROUPS: Group[] = [
     name: 'Flat 302 Kharghar',
     category: 'Apartment',
     members: [DEMO_USERS[0], DEMO_USERS[4], DEMO_USERS[6]],
+    simplifyDebts: true,
     createdAt: '2026-10-15T12:00:00Z',
     currency: 'INR',
   },
@@ -91,6 +104,7 @@ export const DEMO_GROUPS: Group[] = [
     name: 'Office Lunch Gang',
     category: 'Work',
     members: [DEMO_USERS[0], DEMO_USERS[1], DEMO_USERS[5], DEMO_USERS[7]],
+    simplifyDebts: true,
     createdAt: '2026-11-10T14:30:00Z',
     currency: 'INR',
   },
@@ -114,6 +128,15 @@ export const INITIAL_EXPENSES: Expense[] = [
     ],
     splitType: 'equal',
     notes: 'Includes drinks and fish thali',
+    comments: [
+      {
+        id: 'c1',
+        userId: 'u2',
+        userName: 'Priya Patel',
+        text: 'That butter garlic crab was worth every rupee!',
+        createdAt: '2026-11-20T22:00:00Z',
+      },
+    ],
     createdAt: '2026-11-20T21:15:00Z',
   },
   {
@@ -274,6 +297,37 @@ export const INITIAL_EXPENSES: Expense[] = [
     ],
     splitType: 'equal',
     createdAt: '2026-11-21T18:40:00Z',
+  },
+  {
+    id: 'e11',
+    groupId: 'non_group',
+    description: 'Third Wave Cold Coffee & Sandwich',
+    amountPaise: 64000, // ₹640.00 direct 1-on-1 split
+    category: 'Food',
+    date: '2026-11-26',
+    paidBy: [{ userId: 'u1', amountPaise: 64000 }],
+    splits: [
+      { userId: 'u1', amountPaise: 32000 },
+      { userId: 'u2', amountPaise: 32000 },
+    ],
+    splitType: 'equal',
+    notes: '1-on-1 quick hangout before movie',
+    createdAt: '2026-11-26T16:15:00Z',
+  },
+  {
+    id: 'e12',
+    groupId: 'non_group',
+    description: 'Swiggy Instamart Snacks',
+    amountPaise: 48000, // ₹480.00 direct 1-on-1 split with Soham
+    category: 'Groceries',
+    date: '2026-11-28',
+    paidBy: [{ userId: 'u5', amountPaise: 48000 }],
+    splits: [
+      { userId: 'u1', amountPaise: 24000 },
+      { userId: 'u5', amountPaise: 24000 },
+    ],
+    splitType: 'equal',
+    createdAt: '2026-11-28T20:10:00Z',
   },
 ];
 

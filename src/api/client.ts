@@ -15,7 +15,14 @@ const STORAGE_KEYS = {
   GROUPS: 'evenly_groups',
   EXPENSES: 'evenly_expenses',
   ACTIVITIES: 'evenly_activities',
+  FRIENDS: 'evenly_friends',
 };
+
+export function emitDataChange() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('evenly:data-changed'));
+  }
+}
 
 function safeGet<T>(key: string, fallback: T): T {
   try {
@@ -43,6 +50,9 @@ function initializeStorage() {
   }
   if (!localStorage.getItem(STORAGE_KEYS.ACTIVITIES)) {
     localStorage.setItem(STORAGE_KEYS.ACTIVITIES, JSON.stringify(INITIAL_ACTIVITIES));
+  }
+  if (!localStorage.getItem(STORAGE_KEYS.FRIENDS)) {
+    localStorage.setItem(STORAGE_KEYS.FRIENDS, JSON.stringify(DEMO_USERS.filter((u) => u.id !== CURRENT_USER.id)));
   }
 }
 
@@ -75,11 +85,59 @@ export const api = {
       localStorage.setItem(STORAGE_KEYS.GROUPS, JSON.stringify(nextGroups));
     }
 
+    emitDataChange();
     return updated;
   },
 
   getAllUsers: (): User[] => {
-    return DEMO_USERS;
+    initializeStorage();
+    const current = api.getCurrentUser();
+    const customFriends = safeGet<User[]>(STORAGE_KEYS.FRIENDS, []);
+    const groups = api.getGroups();
+    const map = new Map<string, User>();
+    DEMO_USERS.forEach((u) => map.set(u.id, u));
+    customFriends.forEach((u) => map.set(u.id, u));
+    groups.forEach((g) => g.members.forEach((m) => map.set(m.id, m)));
+    map.set(current.id, current);
+    return Array.from(map.values());
+  },
+
+  getFriends: (): User[] => {
+    const current = api.getCurrentUser();
+    return api.getAllUsers().filter((u) => u.id !== current.id);
+  },
+
+  addFriend: (friendData: { name: string; email: string; upiId?: string }): User => {
+    initializeStorage();
+    const allUsers = api.getAllUsers();
+    const cleanEmail = friendData.email.trim().toLowerCase();
+    const existing = allUsers.find((u) => u.email.toLowerCase() === cleanEmail);
+    if (existing) {
+      throw new Error(`${existing.name} (${existing.email}) is already in your friends list.`);
+    }
+
+    const colors = [
+      'bg-teal-600',
+      'bg-emerald-600',
+      'bg-amber-600',
+      'bg-orange-600',
+      'bg-cyan-600',
+      'bg-blue-600',
+    ];
+    const newFriend: User = {
+      id: createId('u'),
+      name: friendData.name.trim(),
+      email: friendData.email.trim(),
+      upiId:
+        friendData.upiId?.trim() ||
+        `${friendData.name.toLowerCase().replace(/[^a-z0-9]/g, '')}@okaxis`,
+      avatarColor: colors[Math.floor(Math.random() * colors.length)],
+    };
+
+    const stored = safeGet<User[]>(STORAGE_KEYS.FRIENDS, []);
+    localStorage.setItem(STORAGE_KEYS.FRIENDS, JSON.stringify([newFriend, ...stored]));
+    emitDataChange();
+    return newFriend;
   },
 
   getGroups: (): Group[] => {
@@ -94,7 +152,8 @@ export const api = {
 
   createGroup: (name: string, category: 'Trip' | 'Apartment' | 'Work' | 'Other', memberIds: string[]): Group => {
     const groups = api.getGroups();
-    const members = DEMO_USERS.filter((u) => memberIds.includes(u.id));
+    const allUsers = api.getAllUsers();
+    const members = allUsers.filter((u) => memberIds.includes(u.id));
     // Ensure current user is always included
     const currentUser = api.getCurrentUser();
     if (!members.find((m) => m.id === currentUser.id)) {
@@ -106,13 +165,27 @@ export const api = {
       name,
       category,
       members,
+      simplifyDebts: true,
       createdAt: new Date().toISOString(),
       currency: 'INR',
     };
 
     const updated = [newGroup, ...groups];
     localStorage.setItem(STORAGE_KEYS.GROUPS, JSON.stringify(updated));
+    emitDataChange();
     return newGroup;
+  },
+
+  toggleGroupSimplifyDebts: (groupId: string): Group => {
+    const groups = api.getGroups();
+    const nextGroups = groups.map((g) =>
+      g.id === groupId ? { ...g, simplifyDebts: g.simplifyDebts === false ? true : false } : g
+    );
+    localStorage.setItem(STORAGE_KEYS.GROUPS, JSON.stringify(nextGroups));
+    const updated = nextGroups.find((g) => g.id === groupId);
+    if (!updated) throw new Error('Group not found');
+    emitDataChange();
+    return updated;
   },
 
   addMemberToGroup: (
@@ -235,9 +308,10 @@ export const api = {
 
     // Log activity
     const currentUser = api.getCurrentUser();
-    const group = api.getGroupById(newExpense.groupId);
+    const group = newExpense.groupId === 'non_group' ? undefined : api.getGroupById(newExpense.groupId);
+    const allUsers = api.getAllUsers();
     const payerName =
-      group?.members.find((m) => m.id === newExpense.paidBy[0]?.userId)?.name || currentUser.name;
+      allUsers.find((m) => m.id === newExpense.paidBy[0]?.userId)?.name || currentUser.name;
     const isSettlement = newExpense.description.toLowerCase().startsWith('settlement:');
     if (!isSettlement) {
       api.addActivity({
@@ -245,18 +319,78 @@ export const api = {
         description: `${payerName} added "${newExpense.description}" (₹${(newExpense.amountPaise / 100).toLocaleString('en-IN')})`,
         amountPaise: newExpense.amountPaise,
         groupId: newExpense.groupId,
-        groupName: group?.name || 'Group',
+        groupName: group?.name || 'Non-group',
         userName: payerName,
       });
     }
 
+    emitDataChange();
     return newExpense;
+  },
+
+  updateExpense: (
+    id: string,
+    updates: Partial<Omit<Expense, 'id' | 'createdAt'>>
+  ): Expense => {
+    const expenses = api.getExpenses();
+    const idx = expenses.findIndex((e) => e.id === id);
+    if (idx === -1) throw new Error('Expense not found');
+
+    const updatedExpense: Expense = {
+      ...expenses[idx],
+      ...updates,
+    };
+    const nextExpenses = [...expenses];
+    nextExpenses[idx] = updatedExpense;
+    localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify(nextExpenses));
+
+    const currentUser = api.getCurrentUser();
+    const group =
+      updatedExpense.groupId === 'non_group' ? undefined : api.getGroupById(updatedExpense.groupId);
+    api.addActivity({
+      type: 'expense_updated',
+      description: `${currentUser.name} updated "${updatedExpense.description}" (₹${(updatedExpense.amountPaise / 100).toLocaleString('en-IN')})`,
+      amountPaise: updatedExpense.amountPaise,
+      groupId: updatedExpense.groupId,
+      groupName: group?.name || 'Non-group',
+      userName: currentUser.name,
+    });
+
+    emitDataChange();
+    return updatedExpense;
+  },
+
+  addExpenseComment: (expenseId: string, text: string): Expense => {
+    const clean = text.replace(/<[^>]*>?/gm, '').trim();
+    if (!clean) throw new Error('Comment cannot be empty');
+    const expenses = api.getExpenses();
+    const idx = expenses.findIndex((e) => e.id === expenseId);
+    if (idx === -1) throw new Error('Expense not found');
+
+    const currentUser = api.getCurrentUser();
+    const newComment = {
+      id: createId('cmt'),
+      userId: currentUser.id,
+      userName: currentUser.name,
+      text: clean,
+      createdAt: new Date().toISOString(),
+    };
+    const updatedExpense: Expense = {
+      ...expenses[idx],
+      comments: [...(expenses[idx].comments || []), newComment],
+    };
+    const nextExpenses = [...expenses];
+    nextExpenses[idx] = updatedExpense;
+    localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify(nextExpenses));
+    emitDataChange();
+    return updatedExpense;
   },
 
   deleteExpense: (id: string) => {
     const expenses = api.getExpenses();
     const updated = expenses.filter((e) => e.id !== id);
     localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify(updated));
+    emitDataChange();
   },
 
   getActivities: (): Activity[] => {
@@ -279,11 +413,12 @@ export const api = {
 
   recordSettlement: (fromUserId: string, toUserId: string, amountPaise: number, groupId: string) => {
     if (!Number.isFinite(amountPaise) || amountPaise <= 0) return;
-    const group = api.getGroupById(groupId);
+    const group = groupId === 'non_group' ? undefined : api.getGroupById(groupId);
     const currentUser = api.getCurrentUser();
+    const allUsers = api.getAllUsers();
     const findUser = (id: string) =>
       group?.members.find((u) => u.id === id) ||
-      DEMO_USERS.find((u) => u.id === id) ||
+      allUsers.find((u) => u.id === id) ||
       (currentUser.id === id ? currentUser : undefined);
 
     const fromUser = findUser(fromUserId);
@@ -307,9 +442,10 @@ export const api = {
       description: `${fromUser?.name || 'Payer'} paid ${toUser?.name || 'Receiver'} ₹${(Math.round(amountPaise) / 100).toLocaleString('en-IN')} via UPI`,
       amountPaise: Math.round(amountPaise),
       groupId,
-      groupName: group?.name || 'Settlement',
+      groupName: group?.name || 'Direct Settlement',
       userName: fromUser?.name || 'User',
     });
+    emitDataChange();
   },
 
   resetDemoData: () => {
@@ -317,5 +453,7 @@ export const api = {
     localStorage.setItem(STORAGE_KEYS.GROUPS, JSON.stringify(DEMO_GROUPS));
     localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify(INITIAL_EXPENSES));
     localStorage.setItem(STORAGE_KEYS.ACTIVITIES, JSON.stringify(INITIAL_ACTIVITIES));
+    localStorage.setItem(STORAGE_KEYS.FRIENDS, JSON.stringify(DEMO_USERS.filter((u) => u.id !== CURRENT_USER.id)));
+    emitDataChange();
   },
 };

@@ -34,8 +34,8 @@ export const HelpDrawer: React.FC<{ onReplayTour?: () => void }> = ({ onReplayTo
       {/* Floating "?" Button at bottom right */}
       <button
         onClick={() => setIsOpen(true)}
-        className={`fixed right-4 md:right-6 z-40 w-12 h-12 rounded-full bg-primary text-white shadow-lg hover:shadow-xl hover:scale-105 transition-all flex items-center justify-center focus:outline-none focus:ring-4 focus:ring-primary/30 ${
-          isAuthenticated ? 'bottom-20 md:bottom-6' : 'bottom-6'
+        className={`fixed right-4 md:right-6 z-40 w-11 h-11 md:w-12 md:h-12 rounded-full bg-card border border-border text-primary shadow-lg hover:shadow-xl hover:scale-105 transition-all flex items-center justify-center focus:outline-none focus:ring-4 focus:ring-primary/30 ${
+          isAuthenticated ? 'bottom-36 md:bottom-6' : 'bottom-6'
         }`}
         title={t('help.button')}
         aria-label={t('help.button')}

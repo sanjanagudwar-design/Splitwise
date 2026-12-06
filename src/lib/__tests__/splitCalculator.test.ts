@@ -1,6 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { calculateSplits } from '../splitCalculator';
-import { simplifyDebts, calculateBalances, getUserOverallBalance } from '../balanceUtils';
+import {
+  simplifyDebts,
+  calculateBalances,
+  getUserOverallBalance,
+  getFriendBalances,
+  getGroupTransactions,
+} from '../balanceUtils';
 import { type Expense, type Group, type User } from '../../api/mockData';
 
 describe('splitCalculator - Exact Paise and Fair Distribution', () => {
@@ -120,6 +126,20 @@ describe('splitCalculator - Exact Paise and Fair Distribution', () => {
     expect(calculateSplits(-500, ['u1', 'u2'], 'equal').isValid).toBe(false);
     expect(calculateSplits(Number.NaN, ['u1', 'u2'], 'equal').isValid).toBe(false);
     expect(calculateSplits(1000, ['u1', 'u2'], 'shares', { u1: 0, u2: 0 }).isValid).toBe(false);
+  });
+
+  it('splits by +/- adjustment on top of equal pool while conserving exact paise', () => {
+    // ₹1,000 (100000 paise) among 3 users where u1 had an extra ₹100 (10000p) drink
+    // Pool = 90000 => 30000 base each => u1 = 40000, u2 = 30000, u3 = 30000
+    const res = calculateSplits(100000, ['u1', 'u2', 'u3'], 'adjustment', {
+      u1: 10000,
+      u2: 0,
+      u3: 0,
+    });
+    expect(res.isValid).toBe(true);
+    expect(res.splits.find((s) => s.userId === 'u1')?.amountPaise).toBe(40000);
+    expect(res.splits.find((s) => s.userId === 'u2')?.amountPaise).toBe(30000);
+    expect(res.splits.reduce((s, i) => s + i.amountPaise, 0)).toBe(100000);
   });
 });
 
@@ -375,5 +395,58 @@ describe('simplifyDebts - Algorithm and Edge Cases', () => {
     expect(overallU1.totalOwedPaise).toBe(20000);
     expect(overallU1.totalOwePaise).toBe(5000);
     expect(overallU1.netPaise).toBe(15000);
+  });
+
+  it('computes getFriendBalances across groups + non_group and honors simplifyDebts toggle', () => {
+    const groups: Group[] = [
+      { id: 'g1', name: 'Trip', category: 'Trip', members: threeUsers, simplifyDebts: true, createdAt: '', currency: 'INR' },
+    ];
+    const expenses: Expense[] = [
+      {
+        id: 'ec1',
+        groupId: 'g1',
+        description: 'Dinner',
+        amountPaise: 30000,
+        category: 'Food',
+        date: '2026-12-01',
+        paidBy: [{ userId: 'u1', amountPaise: 30000 }],
+        splits: [
+          { userId: 'u1', amountPaise: 10000 },
+          { userId: 'u2', amountPaise: 10000 },
+          { userId: 'u3', amountPaise: 10000 },
+        ],
+        splitType: 'equal',
+        createdAt: '',
+      },
+      {
+        id: 'eng1',
+        groupId: 'non_group',
+        description: 'Coffee 1-on-1',
+        amountPaise: 4000,
+        category: 'Food',
+        date: '2026-12-02',
+        paidBy: [{ userId: 'u2', amountPaise: 4000 }],
+        splits: [
+          { userId: 'u1', amountPaise: 2000 },
+          { userId: 'u2', amountPaise: 2000 },
+        ],
+        splitType: 'equal',
+        createdAt: '',
+      },
+    ];
+
+    const summaries = getFriendBalances('u1', expenses, groups, threeUsers);
+    const bob = summaries.find((s) => s.friend.id === 'u2');
+    // Bob owes 10000 in g1, u1 owes Bob 2000 in non_group => net +8000 owed to u1
+    expect(bob?.netPaise).toBe(8000);
+    expect(bob?.breakdown).toHaveLength(2);
+
+    const simplified = getGroupTransactions(expenses.filter((e) => e.groupId === 'g1'), groups[0]);
+    expect(simplified).toHaveLength(2);
+    const pairwise = getGroupTransactions(expenses.filter((e) => e.groupId === 'g1'), {
+      ...groups[0],
+      simplifyDebts: false,
+    });
+    expect(pairwise).toHaveLength(2);
   });
 });

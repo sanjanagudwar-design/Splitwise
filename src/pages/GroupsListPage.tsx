@@ -1,16 +1,19 @@
 import React, { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Users, Plus, ArrowRight } from 'lucide-react';
+import { Plus, ChevronRight, Tag, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../api/client';
-import { calculateBalances } from '../lib/balanceUtils';
+import { useEvenlyData } from '../lib/useEvenlyData';
+import { calculateBalances, getGroupTransactions, getUserOverallBalance } from '../lib/balanceUtils';
 import { formatCurrency } from '../lib/formatters';
 
 export const GroupsListPage: React.FC = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { currentUser, groups, expenses, friends } = useEvenlyData();
 
   const [isCreatingGroup, setIsCreatingGroup] = useState(false);
   const [newGroupName, setNewGroupName] = useState('');
@@ -20,14 +23,12 @@ export const GroupsListPage: React.FC = () => {
     return <Navigate to="/login" replace />;
   }
 
-  const groups = api.getGroups();
-  const allExpenses = api.getExpenses();
+  const { netPaise } = getUserOverallBalance(currentUser.id, expenses, groups, friends);
 
   const handleCreateGroup = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newGroupName.trim()) return;
-    const allUsers = api.getAllUsers();
-    const memberIds = allUsers.slice(0, 4).map((u) => u.id);
+    const memberIds = friends.slice(0, 3).map((u) => u.id);
     const created = api.createGroup(newGroupName.trim(), newGroupCategory, memberIds);
     setNewGroupName('');
     setIsCreatingGroup(false);
@@ -35,96 +36,125 @@ export const GroupsListPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="rounded-xl bg-card border border-border shadow-sm overflow-hidden">
+      {/* Splitwise Android & Web Groups Overall Header Banner */}
+      <div className="px-4 sm:px-6 py-4 bg-bg/60 border-b border-border flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-text tracking-tight flex items-center gap-2.5">
-            <Users className="w-7 h-7 text-primary" />
-            <span>{t('dashboard.groupsTitle')}</span>
-          </h1>
-          <p className="text-sm text-muted mt-1">
-            Manage your trips, flatmate expenses, and group outings.
+          <p className="text-xs font-bold text-muted">
+            {netPaise > 0 ? (
+              <>
+                Overall, you are owed{' '}
+                <span className="font-mono font-black text-[#16A34A]">
+                  {formatCurrency(netPaise / 100)}
+                </span>
+              </>
+            ) : netPaise < 0 ? (
+              <>
+                Overall, you owe{' '}
+                <span className="font-mono font-black text-[#EA580C]">
+                  {formatCurrency(Math.abs(netPaise) / 100)}
+                </span>
+              </>
+            ) : (
+              'Overall, you are settled up!'
+            )}
           </p>
+          <h1 className="text-xl font-black text-text">Groups</h1>
         </div>
+
         <button
+          type="button"
           onClick={() => setIsCreatingGroup(true)}
-          className="btn-primary text-sm font-bold flex items-center gap-2 self-start sm:self-auto"
+          className="btn-primary text-xs font-bold !py-2 !px-3.5 flex items-center gap-1.5"
         >
           <Plus className="w-4 h-4" />
-          <span>{t('dashboard.createGroup')}</span>
+          <span>Start a new group</span>
         </button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+      {/* Classic Splitwise Groups List with Member Breakdown Sub-lines */}
+      <div className="divide-y divide-border">
         {groups.map((group) => {
-          const groupExpenses = allExpenses.filter((e) => e.groupId === group.id);
+          const groupExpenses = expenses.filter((e) => e.groupId === group.id);
           const balances = calculateBalances(groupExpenses, group.members);
-          const userBal = balances[user.id]?.netPaise || 0;
+          const userBal = balances[currentUser.id]?.netPaise || 0;
+          const groupTxs = getGroupTransactions(groupExpenses, group).filter(
+            (tx) => tx.fromUserId === currentUser.id || tx.toUserId === currentUser.id
+          );
 
           return (
             <Link
               key={group.id}
               to={`/group/${group.id}`}
-              className="p-6 rounded-3xl bg-card border border-border shadow-soft hover:shadow-softHover hover:border-primary/40 transition-all flex flex-col justify-between group"
+              className="px-4 sm:px-6 py-4 flex items-start justify-between gap-3 hover:bg-bg/60 transition-colors"
             >
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs font-bold uppercase tracking-wider text-primary px-2.5 py-1 rounded-lg bg-primary/10">
-                    {group.category}
-                  </span>
-                  <div className="flex -space-x-2">
-                    {group.members.slice(0, 4).map((m) => (
-                      <div
-                        key={m.id}
-                        className={`w-7 h-7 rounded-full ring-2 ring-card ${m.avatarColor || 'bg-primary'} text-white text-[10px] font-bold flex items-center justify-center uppercase`}
-                        title={m.name}
-                      >
-                        {m.name.slice(0, 2)}
-                      </div>
-                    ))}
-                    {group.members.length > 4 && (
-                      <div className="w-7 h-7 rounded-full ring-2 ring-card bg-muted text-white text-[10px] font-bold flex items-center justify-center">
-                        +{group.members.length - 4}
-                      </div>
-                    )}
-                  </div>
+              <div className="flex items-start gap-3 min-w-0">
+                <div className="w-11 h-11 rounded-xl bg-[#0F766E]/10 text-[#0F766E] border border-[#0F766E]/20 flex items-center justify-center shrink-0 mt-0.5">
+                  <Tag className="w-5 h-5" />
                 </div>
 
-                <h3 className="font-bold text-lg text-text group-hover:text-primary transition-colors">
-                  {group.name}
-                </h3>
-                <p className="text-xs text-muted mt-1.5">
-                  {t('group.memberCount_other', { count: group.members.length })} •{' '}
-                  {t('group.expenseCount_other', { count: groupExpenses.length })}
-                </p>
+                <div className="min-w-0 space-y-1">
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-bold text-sm sm:text-base text-text truncate">
+                      {group.name}
+                    </h3>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-bg border border-border text-muted">
+                      {group.category}
+                    </span>
+                  </div>
+
+                  {groupTxs.length === 0 ? (
+                    <p className="text-xs text-muted">No pending balances in this group</p>
+                  ) : (
+                    <div className="space-y-0.5 text-[11px] text-muted">
+                      {groupTxs.slice(0, 3).map((tx, idx) => (
+                        <p key={idx} className="truncate">
+                          {tx.toUserId === currentUser.id ? (
+                            <>
+                              {tx.fromUserName.split(' ')[0]} owes you{' '}
+                              <span className="font-mono font-bold text-[#16A34A]">
+                                {formatCurrency(tx.amountPaise / 100)}
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              You owe {tx.toUserName.split(' ')[0]}{' '}
+                              <span className="font-mono font-bold text-[#EA580C]">
+                                {formatCurrency(tx.amountPaise / 100)}
+                              </span>
+                            </>
+                          )}
+                        </p>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
 
-              <div className="mt-6 pt-4 border-t border-border flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] text-muted block uppercase font-semibold">
-                    {userBal > 0
-                      ? t('dashboard.totalOwed')
-                      : userBal < 0
-                      ? t('dashboard.totalOwe')
-                      : 'Status'}
-                  </span>
-                  <span
-                    className={`text-sm font-bold font-mono ${
-                      userBal > 0
-                        ? 'text-owed'
-                        : userBal < 0
-                        ? 'text-owe'
-                        : 'text-muted'
-                    }`}
-                  >
-                    {userBal === 0
-                      ? 'Settled up'
-                      : formatCurrency(Math.abs(userBal) / 100)}
-                  </span>
+              <div className="flex items-center gap-2 shrink-0 pt-0.5">
+                <div className="text-right">
+                  {userBal === 0 ? (
+                    <span className="text-xs text-muted font-medium">settled up</span>
+                  ) : (
+                    <>
+                      <span
+                        className={`block text-[10px] font-bold ${
+                          userBal > 0 ? 'text-[#16A34A]' : 'text-[#EA580C]'
+                        }`}
+                      >
+                        {userBal > 0 ? 'you are owed' : 'you owe'}
+                      </span>
+                      <span
+                        className={`text-sm font-mono font-black ${
+                          userBal > 0 ? 'text-[#16A34A]' : 'text-[#EA580C]'
+                        }`}
+                      >
+                        {formatCurrency(Math.abs(userBal) / 100)}
+                      </span>
+                    </>
+                  )}
                 </div>
-                <div className="w-8 h-8 rounded-xl bg-bg flex items-center justify-center text-muted group-hover:text-primary group-hover:translate-x-0.5 transition-all">
-                  <ArrowRight className="w-4 h-4" />
-                </div>
+                <ChevronRight className="w-4 h-4 text-muted" />
               </div>
             </Link>
           );
@@ -132,70 +162,81 @@ export const GroupsListPage: React.FC = () => {
       </div>
 
       {/* Create Group Modal */}
-      {isCreatingGroup && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="w-full max-w-md bg-card border border-border rounded-3xl p-6 shadow-2xl animate-in zoom-in-95 duration-150">
-            <h3 className="text-lg font-bold text-text mb-1">
-              {t('dashboard.createGroup')}
-            </h3>
-            <p className="text-xs text-muted mb-4">
-              Give your new group a memorable name and choose a category.
-            </p>
-
-            <form onSubmit={handleCreateGroup} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-text uppercase tracking-wider mb-1.5">
-                  Group Name
-                </label>
-                <input
-                  type="text"
-                  autoFocus
-                  required
-                  value={newGroupName}
-                  onChange={(e) => setNewGroupName(e.target.value)}
-                  placeholder="e.g. Manali Trek, Flat 401, Dinner Club"
-                  className="w-full px-4 py-2.5 rounded-xl border border-border bg-bg text-text text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
-                />
+      {isCreatingGroup &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+            onClick={() => setIsCreatingGroup(false)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md bg-card border border-border rounded-2xl overflow-hidden shadow-2xl"
+            >
+              <div className="px-5 py-3.5 bg-[#0F766E] text-white flex items-center justify-between">
+                <h3 className="text-sm font-bold">{t('dashboard.createGroup')}</h3>
+                <button type="button" onClick={() => setIsCreatingGroup(false)}>
+                  <X className="w-4 h-4" />
+                </button>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-text uppercase tracking-wider mb-1.5">
-                  Category
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  {(['Trip', 'Apartment', 'Work', 'Other'] as const).map((cat) => (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => setNewGroupCategory(cat)}
-                      className={`py-2 px-3 rounded-xl border text-xs font-semibold transition-all ${
-                        newGroupCategory === cat
-                          ? 'border-primary bg-primary/10 text-primary'
-                          : 'border-border bg-bg text-muted hover:text-text'
-                      }`}
-                    >
-                      {cat}
-                    </button>
-                  ))}
+              <form onSubmit={handleCreateGroup} className="p-5 space-y-4 text-xs">
+                <div>
+                  <label className="block font-bold text-muted uppercase tracking-wider mb-1">
+                    Group Name *
+                  </label>
+                  <input
+                    type="text"
+                    autoFocus
+                    required
+                    value={newGroupName}
+                    onChange={(e) => setNewGroupName(e.target.value)}
+                    placeholder="e.g. Manali Trek, Flat 401, Dinner Club"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-bg text-text text-sm font-semibold"
+                  />
                 </div>
-              </div>
 
-              <div className="pt-2 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsCreatingGroup(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-muted hover:bg-bg transition-colors"
-                >
-                  {t('expense.cancel')}
-                </button>
-                <button type="submit" className="btn-primary text-xs font-bold !py-2 !px-4">
-                  {t('common.save')}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+                <div>
+                  <label className="block font-bold text-muted uppercase tracking-wider mb-1">
+                    Category
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(['Trip', 'Apartment', 'Work', 'Other'] as const).map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setNewGroupCategory(cat)}
+                        className={`py-2 px-3 rounded-xl border font-bold ${
+                          newGroupCategory === cat
+                            ? 'border-primary bg-primary/10 text-primary'
+                            : 'border-border bg-bg text-muted'
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="pt-2 flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsCreatingGroup(false)}
+                    className="px-4 py-2 rounded-xl font-semibold text-muted"
+                  >
+                    {t('expense.cancel')}
+                  </button>
+                  <button type="submit" className="btn-primary text-xs font-bold !py-2 !px-4">
+                    {t('common.save')}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

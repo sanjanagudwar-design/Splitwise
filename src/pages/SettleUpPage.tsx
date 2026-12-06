@@ -18,7 +18,12 @@ import {
 } from 'lucide-react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { simplifyDebts, type SimplifiedTransaction } from '../lib/balanceUtils';
+import { useEvenlyData } from '../lib/useEvenlyData';
+import {
+  calculatePairwiseDebts,
+  getGroupTransactions,
+  type SimplifiedTransaction,
+} from '../lib/balanceUtils';
 import { formatCurrency, paiseToRupees } from '../lib/formatters';
 
 type GroupedTransaction = SimplifiedTransaction & { groupId: string; groupName: string };
@@ -26,6 +31,7 @@ type GroupedTransaction = SimplifiedTransaction & { groupId: string; groupName: 
 export const SettleUpPage: React.FC = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const { groups, expenses: allExpenses, allUsers } = useEvenlyData();
 
   const [selectedGroupId, setSelectedGroupId] = useState<string>('all');
   const [selectedTxForQr, setSelectedTxForQr] = useState<GroupedTransaction | null>(null);
@@ -53,21 +59,20 @@ export const SettleUpPage: React.FC = () => {
     return <Navigate to="/login" replace />;
   }
 
-  const groups = api.getGroups();
-  const allExpenses = api.getExpenses();
-
   // Filter groups
   const targetGroups =
     selectedGroupId === 'all'
       ? groups
+      : selectedGroupId === 'non_group'
+      ? []
       : groups.filter((g) => g.id === selectedGroupId);
 
-  // Compute simplified debts across target groups
+  // Compute simplified/pairwise debts across target groups + non-group 1-on-1 expenses
   const transactions: (SimplifiedTransaction & { groupId: string; groupName: string })[] = [];
 
   targetGroups.forEach((g) => {
     const gExpenses = allExpenses.filter((e) => e.groupId === g.id);
-    const simplified = simplifyDebts(gExpenses, g.members);
+    const simplified = getGroupTransactions(gExpenses, g);
     simplified.forEach((tx) => {
       transactions.push({
         ...tx,
@@ -76,6 +81,18 @@ export const SettleUpPage: React.FC = () => {
       });
     });
   });
+
+  if (selectedGroupId === 'all' || selectedGroupId === 'non_group') {
+    const nonGroupExp = allExpenses.filter((e) => e.groupId === 'non_group');
+    const nonGroupTxs = calculatePairwiseDebts(nonGroupExp, allUsers);
+    nonGroupTxs.forEach((tx) => {
+      transactions.push({
+        ...tx,
+        groupId: 'non_group',
+        groupName: 'Non-group 1-on-1',
+      });
+    });
+  }
 
   const handleMarkAsPaid = () => {
     if (!confirmingTx) return;
@@ -168,7 +185,8 @@ export const SettleUpPage: React.FC = () => {
             onChange={(e) => setSelectedGroupId(e.target.value)}
             className="px-3.5 py-2 rounded-xl border border-border bg-card text-text text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-sm"
           >
-            <option value="all">All Groups</option>
+            <option value="all">All Groups &amp; Friends</option>
+            <option value="non_group">Non-group 1-on-1</option>
             {groups.map((g) => (
               <option key={g.id} value={g.id}>
                 {g.name}

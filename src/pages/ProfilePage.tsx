@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import {
   User as UserIcon,
   QrCode,
@@ -9,6 +9,10 @@ import {
   CheckCircle,
   Save,
   AlertCircle,
+  LayoutDashboard,
+  Receipt,
+  PieChart,
+  ArrowRightLeft,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -60,6 +64,38 @@ export const ProfilePage: React.FC = () => {
 
   return (
     <div className="max-w-2xl mx-auto space-y-6 animate-in fade-in duration-200">
+      {/* Android Quick Navigation Cards inside Account Tab */}
+      <div className="md:hidden grid grid-cols-2 gap-2.5">
+        <Link
+          to="/dashboard"
+          className="p-3 rounded-xl bg-card border border-border flex items-center gap-2 text-xs font-bold text-text"
+        >
+          <LayoutDashboard className="w-4 h-4 text-primary" />
+          <span>Dashboard</span>
+        </Link>
+        <Link
+          to="/settle-up"
+          className="p-3 rounded-xl bg-card border border-border flex items-center gap-2 text-xs font-bold text-text"
+        >
+          <ArrowRightLeft className="w-4 h-4 text-accent" />
+          <span>UPI Settle Up</span>
+        </Link>
+        <Link
+          to="/expenses"
+          className="p-3 rounded-xl bg-card border border-border flex items-center gap-2 text-xs font-bold text-text"
+        >
+          <Receipt className="w-4 h-4 text-primary" />
+          <span>All expenses</span>
+        </Link>
+        <Link
+          to="/insights"
+          className="p-3 rounded-xl bg-card border border-border flex items-center gap-2 text-xs font-bold text-text"
+        >
+          <PieChart className="w-4 h-4 text-primary" />
+          <span>Charts &amp; totals</span>
+        </Link>
+      </div>
+
       <div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-text tracking-tight flex items-center gap-2.5">
           <UserIcon className="w-7 h-7 text-primary" />

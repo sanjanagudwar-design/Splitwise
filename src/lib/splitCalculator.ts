@@ -13,8 +13,8 @@ export interface SplitCalculationResult {
 export function calculateSplits(
   totalAmountPaise: number,
   memberIds: string[],
-  splitType: 'equal' | 'exact' | 'percentage' | 'shares',
-  customValues: Record<string, number> = {} // exact amounts (in paise), or percentages (0-100), or share counts
+  splitType: 'equal' | 'exact' | 'percentage' | 'shares' | 'adjustment' | 'itemized',
+  customValues: Record<string, number> = {} // exact amounts (in paise), percentages (0-100), share counts, or +/- adjustment in paise
 ): SplitCalculationResult {
   if (memberIds.length === 0 || !Number.isFinite(totalAmountPaise) || totalAmountPaise <= 0) {
     return { splits: [], isValid: false, remainingPaise: Number.isFinite(totalAmountPaise) ? totalAmountPaise : 0 };
@@ -141,6 +141,59 @@ export function calculateSplits(
       splits: items,
       isValid: true,
       remainingPaise: 0,
+    };
+  }
+
+  // 5. ADJUSTMENT SPLIT (equal base of (total - sumAdjustments) + individual extra adjustments in paise)
+  if (splitType === 'adjustment') {
+    let totalAdjustmentPaise = 0;
+    const adjustments: Record<string, number> = {};
+    memberIds.forEach((id) => {
+      const raw = customValues[id] ?? 0;
+      const adj = Number.isFinite(raw) ? Math.round(raw) : 0;
+      adjustments[id] = adj;
+      totalAdjustmentPaise += adj;
+    });
+
+    const poolPaise = totalAmountPaise - totalAdjustmentPaise;
+    if (poolPaise < 0) {
+      return {
+        splits: memberIds.map((userId) => ({ userId, amountPaise: Math.max(0, adjustments[userId]) })),
+        isValid: false,
+        remainingPaise: poolPaise,
+      };
+    }
+
+    const baseShare = Math.floor(poolPaise / count);
+    const remainder = poolPaise % count;
+
+    const items = memberIds.map((userId, index) => ({
+      userId,
+      amountPaise: baseShare + (index < remainder ? 1 : 0) + adjustments[userId],
+    }));
+
+    const hasNegativeMember = items.some((item) => item.amountPaise < 0);
+    return {
+      splits: items,
+      isValid: !hasNegativeMember,
+      remainingPaise: 0,
+    };
+  }
+
+  // 6. ITEMIZED SPLIT (customValues contains pre-summed exact item+tax paise per user)
+  if (splitType === 'itemized') {
+    let sumPaise = 0;
+    const splits: SplitItem[] = memberIds.map((userId) => {
+      const raw = customValues[userId] ?? 0;
+      const amt = Number.isFinite(raw) ? Math.max(0, Math.round(raw)) : 0;
+      sumPaise += amt;
+      return { userId, amountPaise: amt };
+    });
+    const diff = totalAmountPaise - sumPaise;
+    return {
+      splits,
+      isValid: diff === 0 && totalAmountPaise > 0,
+      remainingPaise: diff,
     };
   }
 

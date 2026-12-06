@@ -12,14 +12,15 @@ import {
   Paperclip,
   CheckCircle,
 } from 'lucide-react';
-import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { useEvenlyData } from '../lib/useEvenlyData';
 import { formatCurrency, paiseToRupees } from '../lib/formatters';
 import { type Expense, type User } from '../api/mockData';
 
 export const HistoryPage: React.FC = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const { groups, expenses: allExpenses, allUsers } = useEvenlyData();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGroupId, setSelectedGroupId] = useState('all');
@@ -30,9 +31,6 @@ export const HistoryPage: React.FC = () => {
     return <Navigate to="/login" replace />;
   }
 
-  const groups = api.getGroups();
-  const allExpenses = api.getExpenses();
-  const allUsers = api.getAllUsers();
   const userMap = new Map<string, User>(allUsers.map((u) => [u.id, u]));
   groups.forEach((g) => g.members.forEach((m) => userMap.set(m.id, m)));
   userMap.set(user.id, user);
@@ -69,7 +67,7 @@ export const HistoryPage: React.FC = () => {
       category: e.category,
       date: e.date,
       groupId: e.groupId,
-      groupName: group?.name || 'Group',
+      groupName: e.groupId === 'non_group' ? 'Non-group 1-on-1' : group?.name || 'Group',
       payerName: payer?.name || 'Someone',
       splitCount: e.splits.length,
       notes: e.notes,
