@@ -67,20 +67,20 @@ export const GroupPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-4">
-      {/* Classic Splitwise Group Header Card */}
-      <div className="rounded-lg bg-card border border-border shadow-sm overflow-hidden">
-        <div className="px-4 sm:px-5 py-3.5 bg-slate-100/90 dark:bg-slate-800/70 border-b border-border flex flex-wrap items-center justify-between gap-3">
+    <div>
+      {/* Classic Splitwise Group Header Band (Flush inside Center Paper Sheet) */}
+      <div className="border-b border-[#DDDDDD] dark:border-border">
+        <div className="px-4 py-3.5 bg-[#EEEEEE] dark:bg-slate-800/80 border-b border-[#DDDDDD] dark:border-border flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-lg bg-[#0F766E] text-white flex items-center justify-center shrink-0">
-              <Tag className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-[4px] bg-[#0F766E] text-white flex items-center justify-center shrink-0">
+              <Tag className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="text-lg sm:text-xl font-bold text-text tracking-tight truncate">
+                <h1 className="text-xl font-bold text-text tracking-tight truncate">
                   {group.name}
                 </h1>
-                <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-primary/10 text-primary shrink-0">
+                <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-[#0F766E]/10 text-[#0F766E] shrink-0">
                   {group.category}
                 </span>
               </div>
@@ -99,22 +99,22 @@ export const GroupPage: React.FC = () => {
               type="button"
               onClick={() => setIsAddExpenseOpen(true)}
               id="tour-add-expense-btn"
-              className="px-3.5 py-1.5 rounded bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors flex items-center gap-1"
+              className="px-3 py-1.5 rounded-[4px] bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs sm:text-[13px] font-medium border-b-2 border-[#C2410C] transition-colors flex items-center gap-1"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-3.5 h-3.5" />
               <span>Add an expense</span>
             </button>
             <Link
               to="/settle-up"
-              className="px-3.5 py-1.5 rounded bg-[#0F766E] hover:bg-[#115E59] text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors flex items-center gap-1"
+              className="px-3 py-1.5 rounded-[4px] bg-[#0F766E] hover:bg-[#115E59] text-white text-xs sm:text-[13px] font-medium border-b-2 border-[#115E59] transition-colors flex items-center gap-1"
             >
-              <ArrowRightLeft className="w-4 h-4" />
+              <ArrowRightLeft className="w-3.5 h-3.5" />
               <span>Settle up</span>
             </Link>
             <button
               type="button"
               onClick={() => setIsManageMembersOpen(true)}
-              className="px-3 py-1.5 rounded border border-border bg-card hover:bg-bg text-text text-xs font-semibold flex items-center gap-1"
+              className="px-2.5 py-1.5 rounded-[4px] border border-[#CCCCCC] dark:border-border bg-card hover:bg-bg text-text text-xs font-semibold flex items-center gap-1"
               title="Manage Members"
             >
               <UserPlus className="w-3.5 h-3.5 text-primary" />
@@ -123,7 +123,7 @@ export const GroupPage: React.FC = () => {
             <button
               type="button"
               onClick={handleCopyInvite}
-              className="px-2.5 py-1.5 rounded border border-border bg-card hover:bg-bg text-text text-xs font-semibold flex items-center gap-1"
+              className="px-2 py-1.5 rounded-[4px] border border-[#CCCCCC] dark:border-border bg-card hover:bg-bg text-text text-xs font-semibold flex items-center gap-1"
               title={t('group.inviteLink')}
             >
               {copiedLink ? (
@@ -136,7 +136,7 @@ export const GroupPage: React.FC = () => {
         </div>
 
         {/* Balance Summary Strip + Mobile Simplify Debts Toggle */}
-        <div className="px-4 sm:px-6 py-3 bg-card flex flex-wrap items-center justify-between gap-3 text-xs border-b border-border">
+        <div className="px-4 py-2.5 bg-card flex flex-wrap items-center justify-between gap-3 text-xs border-b border-[#EEEEEE] dark:border-border">
           <div>
             {userBalance > 0 ? (
               <span className="font-bold text-[#16A34A]">
@@ -166,7 +166,7 @@ export const GroupPage: React.FC = () => {
         </div>
 
         {/* Splitwise Group Tabs */}
-        <div className="flex items-center gap-1 px-3 bg-bg/40 overflow-x-auto">
+        <div className="flex items-center gap-1 px-3 bg-[#F9F9F9] dark:bg-slate-900/50 overflow-x-auto">
           {(
             [
               { id: 'expenses', label: 'Expenses', icon: Receipt },
@@ -182,7 +182,7 @@ export const GroupPage: React.FC = () => {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-bold border-b-2 transition-colors whitespace-nowrap ${
+                className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold border-b-2 transition-colors whitespace-nowrap ${
                   isActive
                     ? 'border-[#0F766E] text-[#0F766E] bg-card'
                     : 'border-transparent text-muted hover:text-text'

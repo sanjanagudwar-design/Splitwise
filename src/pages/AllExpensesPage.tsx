@@ -60,9 +60,9 @@ export const AllExpensesPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="rounded-lg bg-card border border-border shadow-sm overflow-hidden">
-        <div className="px-4 sm:px-5 py-3.5 bg-slate-100/90 dark:bg-slate-800/70 border-b border-border flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <div className="border-b border-[#DDDDDD] dark:border-border">
+        <div className="px-4 py-3.5 bg-[#EEEEEE] dark:bg-slate-800/80 border-b border-[#DDDDDD] dark:border-border flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Receipt className="w-5 h-5 text-primary" />
             <h1 className="text-xl font-bold text-text">All expenses</h1>
@@ -72,7 +72,7 @@ export const AllExpensesPage: React.FC = () => {
             <button
               type="button"
               onClick={handleExportCSV}
-              className="px-3 py-1.5 rounded border border-border bg-card hover:bg-bg text-xs font-semibold text-text flex items-center gap-1.5"
+              className="px-2.5 py-1.5 rounded-[4px] border border-[#CCCCCC] dark:border-border bg-card hover:bg-bg text-xs font-semibold text-text flex items-center gap-1.5"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Export CSV</span>
@@ -80,29 +80,29 @@ export const AllExpensesPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsAddOpen(true)}
-              className="px-3.5 py-1.5 rounded bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors flex items-center gap-1"
+              className="px-3 py-1.5 rounded-[4px] bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs sm:text-[13px] font-medium border-b-2 border-[#C2410C] transition-colors flex items-center gap-1"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-3.5 h-3.5" />
               <span>Add an expense</span>
             </button>
           </div>
         </div>
 
-        <div className="p-3 sm:p-4 flex flex-col sm:flex-row gap-2.5 bg-card">
+        <div className="p-3 flex flex-col sm:flex-row gap-2 bg-card">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Filter expenses by title or category..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl border border-border bg-bg text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+              className="w-full pl-8 pr-3 py-1.5 rounded-[4px] border border-[#CCCCCC] dark:border-border bg-card text-xs sm:text-sm focus:outline-none focus:border-[#0F766E]"
             />
           </div>
           <select
             value={selectedGroupId}
             onChange={(e) => setSelectedGroupId(e.target.value)}
-            className="px-3 py-2 rounded-xl border border-border bg-bg text-xs font-bold text-text"
+            className="px-3 py-1.5 rounded-[4px] border border-[#CCCCCC] dark:border-border bg-card text-xs font-semibold text-text"
           >
             <option value="all">All groups & non-group</option>
             <option value="non_group">Non-group expenses</option>
@@ -116,7 +116,7 @@ export const AllExpensesPage: React.FC = () => {
       </div>
 
       {exportNotice && (
-        <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-[#16A34A] text-xs font-bold flex items-center gap-2">
+        <div className="mx-4 mt-3 p-3 rounded-[4px] bg-emerald-500/15 border border-emerald-500/30 text-[#16A34A] text-xs font-bold flex items-center gap-2">
           <CheckCircle className="w-4 h-4" />
           <span>CSV exported cleanly!</span>
         </div>

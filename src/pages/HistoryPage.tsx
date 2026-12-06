@@ -141,88 +141,55 @@ export const HistoryPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-200">
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      {/* Classic Splitwise Recent Activity Header */}
+      <div className="px-4 py-3.5 bg-[#EEEEEE] dark:bg-slate-800/80 border-b border-[#DDDDDD] dark:border-border flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-text tracking-tight flex items-center gap-2.5">
-            <HistoryIcon className="w-7 h-7 text-primary" />
-            <span>{t('history.title')}</span>
-          </h1>
-          <p className="text-sm text-muted mt-1">{t('history.subtitle')}</p>
+          <h1 className="text-xl font-bold text-text tracking-tight">Recent activity</h1>
+          <p className="text-xs text-muted mt-0.5">
+            {filteredLedger.length} events • Settled{' '}
+            <span className="font-mono font-bold text-[#16A34A]">
+              {formatCurrency(paiseToRupees(totalSettledPaise))}
+            </span>
+          </p>
         </div>
 
         <button
           onClick={handleExportCSV}
-          className="btn-primary text-xs font-bold !py-2.5 !px-5 shadow-sm flex items-center gap-2 self-start sm:self-auto"
+          className="px-3 py-1.5 rounded-[4px] border border-[#CCCCCC] dark:border-border bg-card hover:bg-bg text-text text-xs font-semibold flex items-center gap-1.5"
         >
-          <Download className="w-4 h-4" />
+          <Download className="w-3.5 h-3.5" />
           <span>{t('history.exportCsv')}</span>
         </button>
       </div>
 
       {exportNotice && (
-        <div className="p-3.5 rounded-2xl bg-owed/15 border border-owed/30 text-owed text-xs font-bold flex items-center gap-2 shadow-sm animate-in slide-in-from-top-2 duration-150">
+        <div className="mx-4 mt-3 p-3 rounded-[4px] bg-owed/15 border border-owed/30 text-owed text-xs font-bold flex items-center gap-2">
           <CheckCircle className="w-4 h-4" />
           <span>Export successful! CSV file saved to your downloads.</span>
         </div>
       )}
 
-      {/* 3 Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-5 rounded-2xl bg-card border border-border shadow-soft">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-muted block mb-1">
-            {t('history.totalVolume')}
-          </span>
-          <span className="text-2xl font-extrabold font-mono text-text">
-            {formatCurrency(paiseToRupees(totalVolumePaise))}
-          </span>
-          <span className="text-xs text-muted block mt-1">Across {filteredLedger.length} events</span>
-        </div>
-
-        <div className="p-5 rounded-2xl bg-card border border-border shadow-soft">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-muted block mb-1">
-            {t('history.totalExpenses')}
-          </span>
-          <span className="text-2xl font-extrabold font-mono text-primary">
-            {totalExpenseCount}
-          </span>
-          <span className="text-xs text-muted block mt-1">Bills and outings recorded</span>
-        </div>
-
-        <div className="p-5 rounded-2xl bg-card border border-border shadow-soft">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-muted block mb-1">
-            {t('history.totalSettled')}
-          </span>
-          <span className="text-2xl font-extrabold font-mono text-owed">
-            {formatCurrency(paiseToRupees(totalSettledPaise))}
-          </span>
-          <span className="text-xs text-muted block mt-1">Cleared via instant UPI</span>
-        </div>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="p-4 sm:p-5 rounded-3xl bg-card border border-border shadow-soft space-y-4">
-        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-          {/* Search Input */}
+      {/* Compact Filter Strip */}
+      <div className="p-3 border-b border-[#EEEEEE] dark:border-border bg-card space-y-2.5">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t('history.searchPlaceholder')}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-border bg-bg text-text text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className="w-full pl-8 pr-3 py-1.5 rounded-[4px] border border-[#CCCCCC] dark:border-border bg-card text-text text-xs focus:outline-none focus:border-[#0F766E]"
             />
           </div>
 
-          {/* Group Filter */}
           <div className="flex items-center gap-2 shrink-0">
-            <Filter className="w-4 h-4 text-muted" />
+            <Filter className="w-3.5 h-3.5 text-muted" />
             <select
               value={selectedGroupId}
               onChange={(e) => setSelectedGroupId(e.target.value)}
-              className="px-3.5 py-2.5 rounded-xl border border-border bg-bg text-text text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className="px-2.5 py-1.5 rounded-[4px] border border-[#CCCCCC] dark:border-border bg-card text-text text-xs font-semibold focus:outline-none focus:border-[#0F766E]"
             >
               <option value="all">All Groups</option>
               {groups.map((g) => (
@@ -234,35 +201,39 @@ export const HistoryPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Filter Chips */}
-        <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-border/60">
-          {(
-            [
-              { id: 'all', label: t('history.filterAll') },
-              { id: 'expense', label: t('history.filterExpenses') },
-              { id: 'settlement', label: t('history.filterSettlements') },
-            ] as const
-          ).map((chip) => (
-            <button
-              key={chip.id}
-              onClick={() => setFilterType(chip.id)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-                filterType === chip.id
-                  ? 'bg-primary text-white shadow-sm'
-                  : 'bg-bg border border-border text-muted hover:text-text'
-              }`}
-            >
-              {chip.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            {(
+              [
+                { id: 'all', label: t('history.filterAll') },
+                { id: 'expense', label: t('history.filterExpenses') },
+                { id: 'settlement', label: t('history.filterSettlements') },
+              ] as const
+            ).map((chip) => (
+              <button
+                key={chip.id}
+                onClick={() => setFilterType(chip.id)}
+                className={`px-2.5 py-1 rounded-[3px] text-[11px] font-semibold transition-colors ${
+                  filterType === chip.id
+                    ? 'bg-[#0F766E] text-white'
+                    : 'bg-[#F6F6F6] dark:bg-slate-800 border border-[#DDDDDD] dark:border-border text-muted hover:text-text'
+                }`}
+              >
+                {chip.label}
+              </button>
+            ))}
+          </div>
+          <span className="text-[11px] text-muted font-mono">
+            Volume: {formatCurrency(paiseToRupees(totalVolumePaise))} ({totalExpenseCount} expenses)
+          </span>
         </div>
       </div>
 
-      {/* Ledger Feed */}
-      <div className="space-y-3">
+      {/* Flat Splitwise Chronological Activity Feed */}
+      <div className="divide-y divide-[#EEEEEE] dark:divide-border">
         {filteredLedger.length === 0 ? (
-          <div className="p-12 text-center rounded-3xl bg-card border border-dashed border-border space-y-2">
-            <HistoryIcon className="w-10 h-10 text-muted mx-auto stroke-1" />
+          <div className="p-10 text-center space-y-2">
+            <HistoryIcon className="w-9 h-9 text-muted mx-auto stroke-1" />
             <p className="text-sm font-semibold text-text">{t('history.emptyHistory')}</p>
           </div>
         ) : (
@@ -272,53 +243,44 @@ export const HistoryPage: React.FC = () => {
             return (
               <div
                 key={item.id}
-                className="p-4 sm:p-5 rounded-2xl bg-card border border-border shadow-soft flex items-center justify-between gap-4 transition-all hover:border-primary/40"
+                className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-[#FAFAFA] dark:hover:bg-slate-800/40 transition-colors"
               >
-                <div className="flex items-center gap-3.5 min-w-0">
+                <div className="flex items-center gap-3 min-w-0">
                   <div
-                    className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
+                    className={`w-9 h-9 rounded-[4px] flex items-center justify-center shrink-0 border ${
                       isSettlement
-                        ? 'bg-owed/10 text-owed'
-                        : 'bg-primary/10 text-primary'
+                        ? 'bg-emerald-500/10 border-emerald-500/20 text-[#16A34A]'
+                        : 'bg-[#F6F6F6] dark:bg-slate-800 border-[#DDDDDD] dark:border-border text-muted'
                     }`}
                   >
                     {isSettlement ? (
-                      <ArrowRightLeft className="w-5 h-5" />
+                      <ArrowRightLeft className="w-4 h-4" />
                     ) : (
-                      <Tag className="w-5 h-5" />
+                      <Tag className="w-4 h-4" />
                     )}
                   </div>
 
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2 mb-0.5">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-muted px-2 py-0.5 rounded-md bg-bg border border-border">
-                        {item.groupName}
-                      </span>
-                      {isSettlement && (
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-owed px-2 py-0.5 rounded-md bg-owed/10">
-                          UPI Settle-Up
-                        </span>
-                      )}
-                      {item.hasReceipt && (
-                        <span className="text-[10px] font-semibold text-muted flex items-center gap-1">
-                          <Paperclip className="w-3 h-3" /> Receipt
-                        </span>
-                      )}
-                    </div>
-
-                    <h3 className="font-bold text-sm sm:text-base text-text truncate">
+                    <p className="text-[13px] font-bold text-text truncate">
                       {item.title}
-                    </h3>
+                    </p>
 
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted mt-0.5">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted mt-0.5">
                       <span>{t('history.payerLabel', { name: item.payerName })}</span>
                       <span>•</span>
-                      <span>{t('history.splitLabel', { count: item.splitCount })}</span>
+                      <span className="px-1.5 py-0.2 rounded bg-[#F5F5F5] dark:bg-slate-800 border border-[#E5E5E5] dark:border-border text-[10px]">
+                        {item.groupName}
+                      </span>
                       <span>•</span>
                       <span className="flex items-center gap-1">
                         <Calendar className="w-3 h-3" />
                         {item.date}
                       </span>
+                      {item.hasReceipt && (
+                        <span className="flex items-center gap-0.5 text-[#0F766E]">
+                          <Paperclip className="w-3 h-3" /> Receipt
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -326,14 +288,14 @@ export const HistoryPage: React.FC = () => {
                 {/* Amount */}
                 <div className="text-right shrink-0">
                   <span
-                    className={`text-base sm:text-lg font-mono font-extrabold ${
-                      isSettlement ? 'text-owed' : 'text-text'
+                    className={`text-sm font-mono font-bold ${
+                      isSettlement ? 'text-[#16A34A]' : 'text-text'
                     }`}
                   >
                     {formatCurrency(paiseToRupees(item.amountPaise))}
                   </span>
-                  <span className="text-[10px] text-muted block uppercase font-semibold">
-                    {isSettlement ? 'Cleared' : 'Total'}
+                  <span className="text-[10px] text-muted block uppercase">
+                    {isSettlement ? 'Settled' : `${item.splitCount} split`}
                   </span>
                 </div>
               </div>

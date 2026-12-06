@@ -50,9 +50,9 @@ export const FriendsListPage: React.FC = () => {
   };
 
   return (
-    <div className="rounded-lg bg-card border border-border shadow-sm overflow-hidden">
+    <div>
       {/* Splitwise Android & Web Friends Overall Banner */}
-      <div className="px-4 sm:px-5 py-3.5 bg-slate-100/90 dark:bg-slate-800/70 border-b border-border flex flex-wrap items-center justify-between gap-3">
+      <div className="px-4 py-3.5 bg-[#EEEEEE] dark:bg-slate-800/80 border-b border-[#DDDDDD] dark:border-border flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs font-bold text-muted">
             {netPaise > 0 ? (
@@ -82,23 +82,23 @@ export const FriendsListPage: React.FC = () => {
             setErr(null);
             setShowAddFriend(true);
           }}
-          className="px-3.5 py-1.5 rounded bg-[#0F766E] hover:bg-[#115E59] text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors flex items-center gap-1.5"
+          className="px-3 py-1.5 rounded-[4px] bg-[#0F766E] hover:bg-[#115E59] text-white text-xs sm:text-[13px] font-medium border-b-2 border-[#115E59] transition-colors flex items-center gap-1.5"
         >
-          <UserPlus className="w-4 h-4" />
+          <UserPlus className="w-3.5 h-3.5" />
           <span>Add friend</span>
         </button>
       </div>
 
       {/* Search Bar */}
-      <div className="p-3 sm:p-4 border-b border-border">
+      <div className="p-3 border-b border-[#EEEEEE] dark:border-border">
         <div className="relative">
-          <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search friends by name or email..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl border border-border bg-bg text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+            className="w-full pl-8 pr-3 py-1.5 rounded-[4px] border border-[#CCCCCC] dark:border-border bg-card text-xs sm:text-sm focus:outline-none focus:border-[#0F766E]"
           />
         </div>
       </div>

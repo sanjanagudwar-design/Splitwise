@@ -75,8 +75,8 @@ export const Navbar: React.FC = () => {
   // Authenticated: Exact Splitwise slim solid teal top bar (aligned with max-w-5xl workspace)
   if (isAuthenticated && user) {
     return (
-      <header className="sticky top-0 z-40 w-full bg-[#0F766E] text-white shadow-sm">
-        <div className="max-w-5xl mx-auto px-3 sm:px-4 h-12 flex items-center justify-between">
+      <header className="sticky top-0 z-40 w-full bg-[#0F766E] text-white border-b border-[#0B5A54] shadow-sm">
+        <div className="max-w-[980px] mx-auto px-3 sm:px-4 h-12 flex items-center justify-between">
           {/* Far Left: Brand Logo (links back to Dashboard) */}
           <Link to="/dashboard" className="flex items-center shrink-0">
             <Logo size="sm" variant="light" showTagline={false} />

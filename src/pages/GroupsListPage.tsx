@@ -36,9 +36,9 @@ export const GroupsListPage: React.FC = () => {
   };
 
   return (
-    <div className="rounded-lg bg-card border border-border shadow-sm overflow-hidden">
+    <div>
       {/* Splitwise Android & Web Groups Overall Header Banner */}
-      <div className="px-4 sm:px-5 py-3.5 bg-slate-100/90 dark:bg-slate-800/70 border-b border-border flex flex-wrap items-center justify-between gap-3">
+      <div className="px-4 py-3.5 bg-[#EEEEEE] dark:bg-slate-800/80 border-b border-[#DDDDDD] dark:border-border flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs font-bold text-muted">
             {netPaise > 0 ? (
@@ -65,9 +65,9 @@ export const GroupsListPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setIsCreatingGroup(true)}
-          className="px-3.5 py-1.5 rounded bg-[#0F766E] hover:bg-[#115E59] text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors flex items-center gap-1.5"
+          className="px-3 py-1.5 rounded-[4px] bg-[#0F766E] hover:bg-[#115E59] text-white text-xs sm:text-[13px] font-medium border-b-2 border-[#115E59] transition-colors flex items-center gap-1.5"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-3.5 h-3.5" />
           <span>Start a new group</span>
         </button>
       </div>

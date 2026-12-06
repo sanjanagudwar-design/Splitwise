@@ -8,12 +8,8 @@ import * as z from 'zod';
 import {
   Eye,
   EyeOff,
-  QrCode,
-  Coins,
   Loader2,
-  CheckCircle2,
   AlertCircle,
-  ShieldCheck,
   Smartphone,
 } from 'lucide-react';
 import { Logo } from '../components/ui/Logo';
@@ -141,180 +137,38 @@ export const AuthPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full flex bg-bg text-text">
-      {/* LEFT PANEL (Desktop): Solid Executive Obsidian with High-Contrast Live Ledger Stack */}
-      <div className="hidden lg:flex lg:w-1/2 relative bg-[#0B1120] text-white p-10 lg:p-12 flex-col justify-between overflow-hidden border-r border-slate-800/80">
-        {/* Subtle executive geometry lines */}
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#1e293b0a_1px,transparent_1px),linear-gradient(to_bottom,#1e293b0a_1px,transparent_1px)] bg-[size:3rem_3rem] pointer-events-none" />
-
-        {/* Brand header */}
-        <div className="relative z-10">
-          <Logo size="lg" variant="light" showText={true} />
-          <h2 className="mt-6 text-2xl lg:text-3xl font-black text-white tracking-tight leading-snug">
-            Split expenses easily.<br />
-            <span className="text-emerald-400">Settle instantly via UPI.</span>
-          </h2>
-          <p className="mt-2.5 text-xs lg:text-sm text-slate-300 max-w-md leading-relaxed font-normal">
-            The modern expense sharing platform built for Indian flats, road trips, and weekend dinners. Calculated to the exact paise with 1-tap instant UPI settlement.
-          </p>
-        </div>
-
-        {/* Creative "Oh My God" Live Multi-Layer Ledger Stack */}
-        <div className="relative z-10 my-6 max-w-md space-y-3">
-          {/* Card 1: Live Expense Bill */}
-          <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-700/80 shadow-xl backdrop-blur-sm space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                <span className="text-xs font-bold text-white tracking-wide">
-                  Goa Villa & Dinner
-                </span>
-              </div>
-              <span className="text-xs font-mono font-black text-emerald-400 bg-emerald-950/70 px-2 py-0.5 rounded-md border border-emerald-800/60">
-                ₹16,400.00
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between text-[11px] text-slate-300">
-              <span className="text-slate-400">Paid in full by Rahul</span>
-              <span className="font-mono text-emerald-300">₹4,100 / person</span>
-            </div>
-
-            {/* 4 Member Chips */}
-            <div className="grid grid-cols-4 gap-1.5 pt-1">
-              <div className="px-2 py-1 rounded-lg bg-emerald-900/40 border border-emerald-700/50 text-center">
-                <span className="block text-[10px] text-emerald-300 font-bold truncate">Rahul</span>
-                <span className="block text-[9px] text-emerald-400 font-mono font-bold">Paid</span>
-              </div>
-              <div className="px-2 py-1 rounded-lg bg-slate-800/80 border border-slate-700 text-center">
-                <span className="block text-[10px] text-slate-200 font-bold truncate">Priya</span>
-                <span className="block text-[9px] text-orange-400 font-mono font-bold">₹4,100</span>
-              </div>
-              <div className="px-2 py-1 rounded-lg bg-slate-800/80 border border-slate-700 text-center">
-                <span className="block text-[10px] text-slate-200 font-bold truncate">Soham</span>
-                <span className="block text-[9px] text-orange-400 font-mono font-bold">₹4,100</span>
-              </div>
-              <div className="px-2 py-1 rounded-lg bg-slate-800/80 border border-slate-700 text-center">
-                <span className="block text-[10px] text-slate-200 font-bold truncate">Ananya</span>
-                <span className="block text-[9px] text-orange-400 font-mono font-bold">₹4,100</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Animated Connecting Debt Simplifier Bridge */}
-          <div className="p-3 rounded-xl bg-slate-900/60 border border-slate-800 flex items-center justify-between text-xs">
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center font-bold text-[11px]">
-                ⚡
-              </div>
-              <span className="text-[11px] font-semibold text-slate-200">
-                Debt Simplifier: 6 debts reduced to 1 UPI transfer
-              </span>
-            </div>
-            <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950 px-2 py-0.5 rounded border border-emerald-800">
-              O(V log V)
-            </span>
-          </div>
-
-          {/* Card 2: Instant UPI Settlement Receipt */}
-          <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-950/40 to-slate-900 border border-emerald-800/50 shadow-xl space-y-2">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                <span className="text-xs font-bold text-white">Settled via Google Pay UPI</span>
-              </div>
-              <span className="text-[10px] font-mono text-slate-400">Ref #UPI-40291</span>
-            </div>
-            <div className="flex items-center justify-between pt-1">
-              <span className="text-xs text-slate-300">Priya ➔ Rahul</span>
-              <span className="text-xs font-mono font-black text-emerald-400">₹4,100.00 Settled</span>
-            </div>
-            <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-[10px] text-slate-400">
-              <span>Zero Paise Discrepancy Verified</span>
-              <span className="text-emerald-400 font-bold">Status: All Even (₹0.00) ✓</span>
-            </div>
-          </div>
-        </div>
-
-        {/* 3 Solid Benefit Proof Points */}
-        <div className="relative z-10 grid grid-cols-3 gap-3 pt-2">
-          <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1">
-            <div className="w-6 h-6 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
-              <QrCode className="w-3.5 h-3.5" />
-            </div>
-            <h4 className="text-xs font-bold text-white">1-Tap UPI QR</h4>
-            <p className="text-[10px] text-slate-400 leading-tight">Instant settle with GPay or PhonePe</p>
-          </div>
-
-          <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1">
-            <div className="w-6 h-6 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center">
-              <Coins className="w-3.5 h-3.5" />
-            </div>
-            <h4 className="text-xs font-bold text-white">Paise Exact</h4>
-            <p className="text-[10px] text-slate-400 leading-tight">Modulo distribution guarantees 0 loss</p>
-          </div>
-
-          <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1">
-            <div className="w-6 h-6 rounded-lg bg-blue-500/15 text-blue-400 flex items-center justify-center">
-              <ShieldCheck className="w-3.5 h-3.5" />
-            </div>
-            <h4 className="text-xs font-bold text-white">Bank-Grade</h4>
-            <p className="text-[10px] text-slate-400 leading-tight">Zero-sum balance double-entry verification</p>
-          </div>
-        </div>
-      </div>
-
-      {/* RIGHT PANEL: Form, Controls, Tabs */}
-      <div className="w-full lg:w-1/2 flex flex-col justify-between p-6 sm:p-10 lg:p-12 relative overflow-y-auto">
-        {/* Top Controls: Phone View, Language & Theme */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="lg:hidden">
-            <Logo size="md" />
-          </div>
-          <div className="flex items-center gap-2 ml-auto">
+    <div className="min-h-screen w-full flex flex-col bg-[#F9FAFB] dark:bg-bg text-text">
+      {/* Classic Splitwise Solid Teal Top Header */}
+      <header className="w-full bg-[#0F766E] text-white border-b border-[#0B5A54] shadow-sm">
+        <div className="max-w-[980px] mx-auto px-4 h-12 flex items-center justify-between">
+          <Logo size="sm" variant="light" showTagline={false} />
+          <div className="flex items-center gap-2">
             {!inPhonePreview && (
               <button
                 type="button"
                 onClick={() => setPhoneViewOpen(true)}
-                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-card hover:bg-bg hover:border-primary/40 text-xs font-bold text-text transition-colors shadow-sm"
+                className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition-colors"
                 title="Open Android Phone View"
               >
-                <Smartphone className="w-3.5 h-3.5 text-primary" />
+                <Smartphone className="w-3.5 h-3.5" />
                 <span>Phone View</span>
               </button>
             )}
-            <LanguageSelector />
-            <ThemeToggle />
+            <LanguageSelector compact variant="brand" />
+            <ThemeToggle variant="brand" />
           </div>
         </div>
+      </header>
 
-        {/* Compact Mobile Obsidian Hero Card */}
-        <div className="lg:hidden mb-6 p-4 rounded-2xl bg-[#0B1120] border border-slate-800 text-white space-y-2.5 shadow-md">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
-              Live Ledger Preview
-            </span>
-            <span className="text-[10px] font-mono text-emerald-300 bg-emerald-950/70 px-2 py-0.5 rounded border border-emerald-800/60">
-              Zero Paise Loss
-            </span>
-          </div>
-          <p className="text-sm font-black leading-snug">
-            Split bills down to the paise. <span className="text-emerald-400">Settle in 1 UPI tap.</span>
-          </p>
-          <div className="flex items-center justify-between text-[11px] pt-1.5 border-t border-slate-800 text-slate-300">
-            <span>Goa Villa • ₹16,400</span>
-            <span className="text-emerald-400 font-bold">6 debts ➔ 1 UPI transfer</span>
-          </div>
-        </div>
-
-        {/* Center Container */}
-        <div className="w-full max-w-md mx-auto my-auto">
+      {/* Centered Splitwise Paper Card */}
+      <div className="flex-1 flex flex-col items-center justify-center px-4 py-8">
+        <div className="w-full max-w-[480px] bg-card border border-[#CCCCCC] dark:border-border rounded-[6px] shadow-[0_2px_10px_rgba(0,0,0,0.08)] p-6 sm:p-8">
           {/* Header Title */}
-          <div className="text-center sm:text-left mb-6">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-text tracking-tight">
-              {activeTab === 'login' ? t('auth.welcomeBack') : t('auth.createAccount')}
+          <div className="mb-5">
+            <h1 className="text-2xl font-bold text-text tracking-tight">
+              {activeTab === 'login' ? 'Log in' : 'Introduce yourself'}
             </h1>
-            <p className="mt-1.5 text-sm text-muted">
+            <p className="mt-1 text-xs text-muted">
               {activeTab === 'login' ? t('auth.loginSubtitle') : t('auth.signupSubtitle')}
             </p>
           </div>
@@ -323,26 +177,26 @@ export const AuthPage: React.FC = () => {
           <button
             type="button"
             onClick={handleDemoAccount}
-            className="w-full mb-5 py-3 px-4 rounded-2xl bg-primary/10 border-2 border-primary/25 hover:bg-primary/15 text-primary text-sm font-bold flex items-center justify-center gap-2 transition-all shadow-sm hover:scale-[1.01]"
+            className="w-full mb-5 py-2.5 px-4 rounded-[4px] bg-[#EA580C] hover:bg-[#C2410C] text-white text-sm font-semibold border-b-2 border-[#C2410C] flex items-center justify-center gap-2 transition-colors"
           >
             <span>{t('auth.demoButton')}</span>
-            <span className="text-xs bg-primary text-white px-2 py-0.5 rounded-full font-semibold">
+            <span className="text-[10px] bg-white/20 text-white px-2 py-0.5 rounded font-bold uppercase">
               Instant
             </span>
           </button>
 
           {/* Tab Selector */}
-          <div className="grid grid-cols-2 p-1 mb-6 rounded-2xl bg-card border border-border shadow-sm">
+          <div className="grid grid-cols-2 border-b border-border mb-5">
             <button
               type="button"
               onClick={() => {
                 setActiveTab('login');
                 setAuthError(null);
               }}
-              className={`py-2 text-sm font-semibold rounded-xl transition-all ${
+              className={`py-2 text-xs font-bold border-b-2 transition-colors ${
                 activeTab === 'login'
-                  ? 'bg-primary text-white shadow-sm'
-                  : 'text-muted hover:text-text'
+                  ? 'border-[#0F766E] text-[#0F766E]'
+                  : 'border-transparent text-muted hover:text-text'
               }`}
             >
               {t('auth.tabLogin')}
@@ -648,7 +502,6 @@ export const AuthPage: React.FC = () => {
           </button>
         </div>
 
-        {/* Footer info */}
         <div className="text-center text-xs text-muted pt-6">
           &copy; {new Date().getFullYear()} Evenly. {t('brand.tagline')}
         </div>

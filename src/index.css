@@ -3,16 +3,16 @@
 @tailwind utilities;
 
 :root {
-  /* Solid Professional Fintech Palette */
+  /* Crisp Splitwise Light Sheet + Evenly Forest Teal & Coral Palette */
   --primary: #0F766E;        /* Deep Forest Teal - authoritative, trustworthy */
   --primary-hover: #115E59;
   --accent: #EA580C;         /* Solid Amber Coral */
   --accent-warm: #FEF3C7;    /* Warm Amber 100 */
-  --bg: #F8FAFC;             /* Clean Slate Porcelain */
+  --bg: #FFFFFF;             /* Clean Splitwise Canvas */
   --card: #FFFFFF;
-  --border: #E2E8F0;         /* Slate 200 */
-  --text: #0F172A;           /* Slate 900 */
-  --muted: #64748B;          /* Slate 500 */
+  --border: #DDDDDD;         /* Classic Splitwise Hairline */
+  --text: #333333;           /* Crisp Dark Charcoal */
+  --muted: #888888;          /* Splitwise Soft Grey */
   --owed: #16A34A;           /* Crisp Solid Emerald Green */
   --owe: #EA580C;            /* Solid Warm Amber Orange */
   --danger: #DC2626;

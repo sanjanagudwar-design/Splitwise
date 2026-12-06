@@ -20,6 +20,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (token) {
       return api.getCurrentUser();
     }
+    // Auto-start Splitwise workspace demo session unless user explicitly logged out
+    if (localStorage.getItem('evenly_logged_out') !== '1') {
+      localStorage.setItem('evenly_token', 'mock_jwt_demo_token');
+      return api.getCurrentUser();
+    }
     return null;
   });
 
@@ -28,6 +33,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = async (email: string): Promise<boolean> => {
     // In mock mode, find user or use current user
     const found = api.getAllUsers().find((u) => u.email.toLowerCase() === email.toLowerCase()) || CURRENT_USER;
+    localStorage.removeItem('evenly_logged_out');
     localStorage.setItem('evenly_token', 'mock_jwt_token_' + Date.now());
     localStorage.setItem('evenly_user', JSON.stringify(found));
     setUser(found);
@@ -42,6 +48,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       avatarColor: 'bg-indigo-600',
       upiId: `${email.split('@')[0]}@okaxis`,
     };
+    localStorage.removeItem('evenly_logged_out');
     localStorage.setItem('evenly_token', 'mock_jwt_token_' + Date.now());
     localStorage.setItem('evenly_user', JSON.stringify(newUser));
     setUser(newUser);
@@ -50,12 +57,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const demoLogin = () => {
     api.resetDemoData();
+    localStorage.removeItem('evenly_logged_out');
     localStorage.setItem('evenly_token', 'mock_jwt_demo_token');
     localStorage.setItem('evenly_user', JSON.stringify(CURRENT_USER));
     setUser(CURRENT_USER);
   };
 
   const logout = () => {
+    localStorage.setItem('evenly_logged_out', '1');
     localStorage.removeItem('evenly_token');
     setUser(null);
   };

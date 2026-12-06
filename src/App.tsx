@@ -58,6 +58,7 @@ function App() {
             )
           }
         />
+        <Route path="/welcome" element={<LandingPage />} />
         <Route path="/login" element={<AuthPage />} />
         <Route path="/signup" element={<AuthPage />} />
 

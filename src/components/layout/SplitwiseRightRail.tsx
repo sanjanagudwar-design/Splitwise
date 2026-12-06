@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { QrCode, ArrowRightLeft, PieChart, Sparkles, ShieldCheck } from 'lucide-react';
+import { QrCode, ArrowRightLeft, PieChart, Sparkles, ShieldCheck, Smartphone, ChevronDown, ChevronUp } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { api } from '../../api/client';
 import { useEvenlyData } from '../../lib/useEvenlyData';
@@ -10,11 +10,16 @@ import {
   getGroupTransactions,
 } from '../../lib/balanceUtils';
 import { formatCurrency } from '../../lib/formatters';
+import { PhoneViewModal } from '../ui/PhoneViewModal';
+import { isInsidePhonePreview } from '../../lib/phonePreview';
 
 export const SplitwiseRightRail: React.FC = () => {
   const location = useLocation();
   const { id } = useParams<{ id: string }>();
   const { currentUser, groups, expenses, friends } = useEvenlyData();
+  const [showQr, setShowQr] = useState(false);
+  const [phoneOpen, setPhoneOpen] = useState(false);
+  const inPhonePreview = isInsidePhonePreview();
 
   const isGroupView = location.pathname.startsWith('/group/') && id;
   const isFriendView = location.pathname.startsWith('/friend/') && id;
@@ -26,7 +31,7 @@ export const SplitwiseRightRail: React.FC = () => {
     : undefined;
 
   return (
-    <aside className="hidden lg:flex flex-col w-[205px] shrink-0 space-y-4 text-xs">
+    <aside className="hidden lg:flex flex-col w-[200px] shrink-0 pt-3.5 space-y-4 text-xs">
       {/* 1. Group Balances + Simplify Debts Toggle (when inside a Group) */}
       {activeGroup && (
         <div className="space-y-3">
@@ -148,18 +153,38 @@ export const SplitwiseRightRail: React.FC = () => {
         </div>
       )}
 
-      {/* 3. Classic Splitwise Right-Rail Utility Box: Instant UPI Receive */}
-      <div className="space-y-2.5">
-        <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-muted">
+      {/* 3. Classic Splitwise Right-Rail: Get Android App Preview Card */}
+      {!inPhonePreview && (
+        <div className="space-y-1.5">
+          <h3 className="text-[11px] font-bold uppercase tracking-wide text-[#999999]">
+            Evenly on Android
+          </h3>
+          <button
+            type="button"
+            onClick={() => setPhoneOpen(true)}
+            className="w-full p-2.5 rounded-[4px] bg-card border border-[#CCCCCC] dark:border-border hover:border-[#0F766E] text-left flex items-center gap-2.5 transition-colors group"
+          >
+            <div className="w-8 h-8 rounded bg-[#0F766E] text-white flex items-center justify-center shrink-0">
+              <Smartphone className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <span className="font-bold text-text text-xs block group-hover:text-[#0F766E]">
+                Open Phone View
+              </span>
+              <span className="text-[10px] text-muted block truncate">
+                Splitwise Android UI
+              </span>
+            </div>
+          </button>
+        </div>
+      )}
+
+      {/* 4. Compact Instant UPI Receive (Collapsible QR so Rail Stays Splitwise-Clean) */}
+      <div className="space-y-1.5">
+        <h3 className="text-[11px] font-bold uppercase tracking-wide text-[#999999]">
           Instant UPI Receive
         </h3>
-        <div className="p-3 rounded-lg bg-card border border-border shadow-sm space-y-2.5">
-          <div className="p-2 rounded bg-white border border-slate-200 flex items-center justify-center">
-            <QRCodeSVG
-              value={`upi://pay?pa=${currentUser.upiId || 'rahul@okaxis'}&pn=${encodeURIComponent(currentUser.name)}&cu=INR`}
-              size={92}
-            />
-          </div>
+        <div className="p-2.5 rounded-[4px] bg-card border border-[#CCCCCC] dark:border-border space-y-2">
           <div className="flex items-center justify-between gap-1 text-[11px]">
             <span className="font-mono font-bold text-text truncate">
               {currentUser.upiId || 'rahul@okaxis'}
@@ -168,44 +193,60 @@ export const SplitwiseRightRail: React.FC = () => {
               Edit
             </Link>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setShowQr((s) => !s)}
+            className="w-full py-1 px-2 rounded-[3px] border border-[#CCCCCC] dark:border-border bg-[#F6F6F6] dark:bg-slate-800 hover:bg-bg text-text font-semibold text-[11px] flex items-center justify-between transition-colors"
+          >
+            <span className="flex items-center gap-1.5">
+              <QrCode className="w-3 h-3 text-[#0F766E]" />
+              <span>{showQr ? 'Hide UPI QR' : 'Show UPI QR'}</span>
+            </span>
+            {showQr ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+          </button>
+
+          {showQr && (
+            <div className="p-2 rounded bg-white border border-slate-200 flex items-center justify-center">
+              <QRCodeSVG
+                value={`upi://pay?pa=${currentUser.upiId || 'rahul@okaxis'}&pn=${encodeURIComponent(currentUser.name)}&cu=INR`}
+                size={96}
+              />
+            </div>
+          )}
+
           <Link
             to="/settle-up"
-            className="w-full py-1.5 rounded bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-xs flex items-center justify-center gap-1 transition-colors"
+            className="w-full py-1.5 rounded-[3px] bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-[11px] flex items-center justify-center gap-1 transition-colors"
           >
             <ArrowRightLeft className="w-3 h-3" />
-            <span>Settle Up</span>
+            <span>Settle up</span>
           </Link>
         </div>
       </div>
 
-      {/* 4. Spending Charts Shortcut (Splitwise Style Card) */}
-      <div className="space-y-2">
-        <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-muted">
-          Evenly Tools
+      {/* 5. Evenly Tools */}
+      <div className="space-y-1.5">
+        <h3 className="text-[11px] font-bold uppercase tracking-wide text-[#999999]">
+          Tools
         </h3>
         <Link
           to="/insights"
-          className="p-2.5 rounded-lg bg-card border border-border hover:border-[#0F766E]/50 shadow-sm flex items-center gap-2.5 transition-colors group"
+          className="p-2 rounded-[4px] bg-card border border-[#CCCCCC] dark:border-border hover:border-[#0F766E] flex items-center gap-2 transition-colors group"
         >
-          <div className="w-7 h-7 rounded bg-[#0F766E]/10 text-[#0F766E] flex items-center justify-center shrink-0">
-            <PieChart className="w-3.5 h-3.5" />
-          </div>
-          <div className="min-w-0">
-            <span className="font-bold text-text block group-hover:text-[#0F766E]">
-              Spending Charts
-            </span>
-            <span className="text-[10px] text-muted block truncate">
-              Categories &amp; trends
-            </span>
-          </div>
+          <PieChart className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
+          <span className="font-semibold text-text group-hover:text-[#0F766E]">
+            Spending Charts
+          </span>
         </Link>
 
-        <div className="p-2.5 rounded-lg bg-card border border-border text-[10px] text-muted flex items-center gap-2">
-          <QrCode className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
-          <span>Zero-paise loss verified</span>
-          <ShieldCheck className="w-3.5 h-3.5 text-[#16A34A] shrink-0 ml-auto" />
+        <div className="p-2 rounded-[4px] bg-card border border-[#CCCCCC] dark:border-border text-[10px] text-muted flex items-center gap-1.5">
+          <ShieldCheck className="w-3.5 h-3.5 text-[#16A34A] shrink-0" />
+          <span>Zero-paise precision</span>
         </div>
       </div>
+
+      <PhoneViewModal isOpen={phoneOpen} onClose={() => setPhoneOpen(false)} />
     </aside>
   );
 };

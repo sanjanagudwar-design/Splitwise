@@ -55,13 +55,13 @@ export const DashboardPage: React.FC = () => {
 
   return (
     <div>
-      {/* CLASSIC SPLITWISE CENTER SHEET */}
-      <div className="rounded-lg bg-card border border-border shadow-sm overflow-hidden">
+      {/* CLASSIC SPLITWISE CENTER SHEET (Flush inside Layout paper column) */}
+      <div>
         {/* Top Grey Header Block (Dashboard + Action Buttons + 3-Column Summary Strip) */}
-        <div className="bg-slate-100/90 dark:bg-slate-800/70 border-b border-border">
+        <div className="bg-[#EEEEEE] dark:bg-slate-800/80 border-b border-[#DDDDDD] dark:border-border">
           {/* Title & Signature Action Buttons */}
-          <div className="px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
-            <h1 className="text-xl sm:text-2xl font-bold text-text tracking-tight">
+          <div className="px-4 py-3.5 flex flex-wrap items-center justify-between gap-2">
+            <h1 className="text-2xl font-bold text-text tracking-tight">
               Dashboard
             </h1>
 
@@ -69,14 +69,14 @@ export const DashboardPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsAddExpenseOpen(true)}
-                className="px-3.5 py-1.5 rounded bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors"
+                className="px-3 py-1.5 rounded-[4px] bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs sm:text-[13px] font-medium border-b-2 border-[#C2410C] transition-colors"
               >
                 Add an expense
               </button>
               <Link
                 to="/settle-up"
                 id="tour-settle-link"
-                className="px-3.5 py-1.5 rounded bg-[#0F766E] hover:bg-[#115E59] text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors"
+                className="px-3 py-1.5 rounded-[4px] bg-[#0F766E] hover:bg-[#115E59] text-white text-xs sm:text-[13px] font-medium border-b-2 border-[#115E59] transition-colors"
               >
                 Settle up
               </Link>
@@ -86,12 +86,12 @@ export const DashboardPage: React.FC = () => {
           {/* 3-Column Balance Summary Bar */}
           <div
             id="tour-summary-cards"
-            className="grid grid-cols-3 divide-x divide-border border-t border-border text-center"
+            className="grid grid-cols-3 divide-x divide-[#DDDDDD] dark:divide-border border-t border-[#DDDDDD] dark:border-border text-center"
           >
-            <div className="py-2.5 px-2">
-              <span className="text-[11px] font-medium text-muted block">total balance</span>
+            <div className="py-2 px-2">
+              <span className="text-[12px] font-normal text-[#999999] dark:text-muted block">total balance</span>
               <div
-                className={`text-sm sm:text-base font-bold font-mono ${
+                className={`text-sm sm:text-[15px] font-bold font-mono ${
                   netPaise > 0
                     ? 'text-[#16A34A]'
                     : netPaise < 0
@@ -106,16 +106,16 @@ export const DashboardPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="py-2.5 px-2">
-              <span className="text-[11px] font-medium text-muted block">you owe</span>
-              <div className="text-sm sm:text-base font-bold font-mono text-[#EA580C]">
+            <div className="py-2 px-2">
+              <span className="text-[12px] font-normal text-[#999999] dark:text-muted block">you owe</span>
+              <div className="text-sm sm:text-[15px] font-bold font-mono text-[#EA580C]">
                 <CountUp value={paiseToRupees(totalOwePaise)} />
               </div>
             </div>
 
-            <div className="py-2.5 px-2">
-              <span className="text-[11px] font-medium text-muted block">you are owed</span>
-              <div className="text-sm sm:text-base font-bold font-mono text-[#16A34A]">
+            <div className="py-2 px-2">
+              <span className="text-[12px] font-normal text-[#999999] dark:text-muted block">you are owed</span>
+              <div className="text-sm sm:text-[15px] font-bold font-mono text-[#16A34A]">
                 <CountUp value={paiseToRupees(totalOwedPaise)} />
               </div>
             </div>
@@ -125,19 +125,19 @@ export const DashboardPage: React.FC = () => {
         {/* Sub-header Bar: YOU OWE | [view as list / view as chart] | YOU ARE OWED */}
         <div
           id="tour-groups-section"
-          className="px-4 sm:px-5 py-2.5 border-b border-border/80 flex items-center justify-between gap-2 bg-card"
+          className="px-4 py-2 border-b border-[#EEEEEE] dark:border-border/80 flex items-center justify-between gap-2 bg-card"
         >
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-muted">
+          <span className="text-[12px] font-bold uppercase tracking-wide text-[#999999] dark:text-muted">
             YOU OWE
           </span>
 
-          <div className="inline-flex rounded border border-border overflow-hidden text-[11px] font-semibold">
+          <div className="inline-flex rounded-[4px] border border-[#CCCCCC] dark:border-border overflow-hidden text-[11px] font-medium">
             <button
               type="button"
               onClick={() => setViewMode('list')}
-              className={`px-2.5 py-1 flex items-center gap-1 transition-colors ${
+              className={`px-2.5 py-0.5 flex items-center gap-1 transition-colors ${
                 viewMode === 'list'
-                  ? 'bg-slate-200/80 dark:bg-slate-700 text-text font-bold'
+                  ? 'bg-[#EEEEEE] dark:bg-slate-700 text-text font-semibold shadow-inner'
                   : 'bg-card text-muted hover:text-text'
               }`}
             >
@@ -147,9 +147,9 @@ export const DashboardPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setViewMode('chart')}
-              className={`px-2.5 py-1 border-l border-border flex items-center gap-1 transition-colors ${
+              className={`px-2.5 py-0.5 border-l border-[#CCCCCC] dark:border-border flex items-center gap-1 transition-colors ${
                 viewMode === 'chart'
-                  ? 'bg-slate-200/80 dark:bg-slate-700 text-text font-bold'
+                  ? 'bg-[#EEEEEE] dark:bg-slate-700 text-text font-semibold shadow-inner'
                   : 'bg-card text-muted hover:text-text'
               }`}
             >
@@ -158,7 +158,7 @@ export const DashboardPage: React.FC = () => {
             </button>
           </div>
 
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-muted text-right">
+          <span className="text-[12px] font-bold uppercase tracking-wide text-[#999999] dark:text-muted text-right">
             YOU ARE OWED
           </span>
         </div>

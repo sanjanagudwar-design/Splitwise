@@ -130,15 +130,15 @@ export const ExpenseLedgerList: React.FC<ExpenseLedgerListProps> = ({
   };
 
   return (
-    <div className="space-y-4">
+    <div>
       {monthGroups.map((bucket) => (
-        <div key={bucket.heading} className="space-y-1">
+        <div key={bucket.heading}>
           {/* Splitwise Month Divider Header */}
-          <div className="px-3 py-1.5 text-[11px] font-extrabold tracking-widest text-muted bg-bg/90 border-y border-border">
+          <div className="px-4 py-1 text-[11px] font-bold tracking-wider text-[#999999] bg-[#F6F6F6] dark:bg-slate-800/70 border-y border-[#EEEEEE] dark:border-border">
             {bucket.heading}
           </div>
 
-          <div className="divide-y divide-border bg-card border-x border-b border-border rounded-b-xl overflow-hidden">
+          <div className="divide-y divide-[#EEEEEE] dark:divide-border bg-card overflow-hidden">
             {bucket.items.map((exp) => {
               const isSettlement = exp.description.toLowerCase().startsWith('settlement:');
               const Icon = getCategoryIcon(exp.category, isSettlement);

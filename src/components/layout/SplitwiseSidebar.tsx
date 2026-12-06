@@ -83,18 +83,18 @@ export const SplitwiseSidebar: React.FC = () => {
   );
 
   return (
-    <aside className="hidden md:flex flex-col w-[195px] shrink-0 space-y-3.5 text-[13px] select-none">
+    <aside className="hidden md:flex flex-col w-[190px] shrink-0 pt-3.5 space-y-3 text-[13px] select-none">
       {/* Classic Splitwise Left Top Navigation */}
       <nav className="space-y-0.5">
         <Link
           to="/dashboard"
-          className={`flex items-center gap-2 px-2.5 py-1.5 border-l-4 transition-colors ${
+          className={`flex items-center gap-2 px-2 py-1.5 border-l-[6px] transition-colors ${
             location.pathname === '/dashboard'
-              ? 'border-[#0F766E] text-[#0F766E] font-bold bg-[#0F766E]/5'
-              : 'border-transparent text-muted hover:text-text'
+              ? 'border-[#0F766E] text-[#0F766E] font-bold'
+              : 'border-transparent text-muted hover:text-text hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
           }`}
         >
-          <span className="w-4 h-4 rounded-sm bg-[#0F766E] text-white text-[10px] font-black flex items-center justify-center leading-none">
+          <span className="w-4 h-4 rounded-sm bg-[#0F766E] text-white text-[10px] font-black flex items-center justify-center leading-none shrink-0">
             =
           </span>
           <span>Dashboard</span>
@@ -102,86 +102,86 @@ export const SplitwiseSidebar: React.FC = () => {
 
         <Link
           to="/history"
-          className={`flex items-center gap-2 px-2.5 py-1.5 border-l-4 transition-colors ${
+          className={`flex items-center gap-2 px-2 py-1.5 border-l-[6px] transition-colors ${
             location.pathname === '/history'
-              ? 'border-[#0F766E] text-[#0F766E] font-bold bg-[#0F766E]/5'
-              : 'border-transparent text-muted hover:text-text'
+              ? 'border-[#0F766E] text-[#0F766E] font-bold'
+              : 'border-transparent text-muted hover:text-text hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
           }`}
         >
-          <Flag className="w-3.5 h-3.5" />
+          <Flag className="w-3.5 h-3.5 shrink-0" />
           <span>Recent activity</span>
         </Link>
 
         <Link
           to="/expenses"
-          className={`flex items-center gap-2 px-2.5 py-1.5 border-l-4 transition-colors ${
+          className={`flex items-center gap-2 px-2 py-1.5 border-l-[6px] transition-colors ${
             location.pathname === '/expenses'
-              ? 'border-[#0F766E] text-[#0F766E] font-bold bg-[#0F766E]/5'
-              : 'border-transparent text-muted hover:text-text'
+              ? 'border-[#0F766E] text-[#0F766E] font-bold'
+              : 'border-transparent text-muted hover:text-text hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
           }`}
         >
-          <List className="w-3.5 h-3.5" />
+          <List className="w-3.5 h-3.5 shrink-0" />
           <span>All expenses</span>
         </Link>
 
         <Link
           to="/insights"
-          className={`flex items-center gap-2 px-2.5 py-1.5 border-l-4 transition-colors ${
+          className={`flex items-center gap-2 px-2 py-1.5 border-l-[6px] transition-colors ${
             location.pathname === '/insights'
-              ? 'border-[#0F766E] text-[#0F766E] font-bold bg-[#0F766E]/5'
-              : 'border-transparent text-muted hover:text-text'
+              ? 'border-[#0F766E] text-[#0F766E] font-bold'
+              : 'border-transparent text-muted hover:text-text hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
           }`}
         >
-          <BarChart3 className="w-3.5 h-3.5" />
+          <BarChart3 className="w-3.5 h-3.5 shrink-0" />
           <span>Charts</span>
         </Link>
       </nav>
 
       {/* Filter by name (Classic Splitwise) */}
-      <div className="relative">
+      <div className="relative px-0.5">
         <Search className="w-3 h-3 text-muted absolute left-2.5 top-1/2 -translate-y-1/2" />
         <input
           type="text"
           value={filterText}
           onChange={(e) => setFilterText(e.target.value)}
           placeholder="Filter by name"
-          className="w-full pl-7 pr-2 py-1 rounded border border-border bg-card text-text text-xs placeholder:text-muted/70 focus:outline-none focus:border-primary"
+          className="w-full h-7 pl-6 pr-2 rounded-[3px] border border-[#CCCCCC] dark:border-border bg-card text-text text-xs placeholder:text-muted/80 focus:outline-none focus:border-[#0F766E]"
         />
       </div>
 
       {/* GROUPS HEADER + LIST */}
-      <div className="space-y-1">
-        <div className="px-2 py-1 bg-slate-200/75 dark:bg-slate-800/80 rounded-sm flex items-center justify-between">
+      <div className="space-y-0.5">
+        <div className="px-2 py-0.5 bg-[#F6F6F6] dark:bg-slate-800/70 border-y border-[#EEEEEE] dark:border-border/60 flex items-center justify-between">
           <Link
             to="/groups"
-            className="text-[10px] font-extrabold uppercase tracking-wider text-muted hover:text-text"
+            className="text-[11px] font-medium uppercase tracking-wide text-[#999999] hover:text-text"
           >
             Groups
           </Link>
           <button
             type="button"
             onClick={() => setShowGroupModal(true)}
-            className="text-[11px] font-semibold text-muted hover:text-[#0F766E] flex items-center gap-0.5"
+            className="text-[11px] font-medium text-[#999999] hover:text-[#0F766E] flex items-center gap-0.5"
           >
             <Plus className="w-3 h-3" />
             <span>add</span>
           </button>
         </div>
 
-        <div className="space-y-0.5 max-h-44 overflow-y-auto">
+        <div className="space-y-0.5 max-h-44 overflow-y-auto pt-0.5">
           {filteredGroups.map((g) => {
             const active = location.pathname === `/group/${g.id}`;
             return (
               <Link
                 key={g.id}
                 to={`/group/${g.id}`}
-                className={`flex items-center gap-2 px-2 py-1 border-l-4 transition-colors truncate text-xs ${
+                className={`flex items-center gap-1.5 px-2 py-1 border-l-[6px] transition-colors truncate text-xs ${
                   active
-                    ? 'border-[#0F766E] text-[#0F766E] font-bold bg-[#0F766E]/5'
-                    : 'border-transparent text-muted hover:text-text'
+                    ? 'border-[#0F766E] text-[#0F766E] font-bold'
+                    : 'border-transparent text-muted hover:text-text hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
                 }`}
               >
-                <Tag className="w-3 h-3 shrink-0 opacity-75" />
+                <Tag className="w-3 h-3 shrink-0 opacity-70" />
                 <span className="truncate">{g.name}</span>
               </Link>
             );
@@ -190,11 +190,11 @@ export const SplitwiseSidebar: React.FC = () => {
       </div>
 
       {/* FRIENDS HEADER + LIST */}
-      <div className="space-y-1">
-        <div className="px-2 py-1 bg-slate-200/75 dark:bg-slate-800/80 rounded-sm flex items-center justify-between">
+      <div className="space-y-0.5">
+        <div className="px-2 py-0.5 bg-[#F6F6F6] dark:bg-slate-800/70 border-y border-[#EEEEEE] dark:border-border/60 flex items-center justify-between">
           <Link
             to="/friends"
-            className="text-[10px] font-extrabold uppercase tracking-wider text-muted hover:text-text"
+            className="text-[11px] font-medium uppercase tracking-wide text-[#999999] hover:text-text"
           >
             Friends
           </Link>
@@ -204,27 +204,27 @@ export const SplitwiseSidebar: React.FC = () => {
               setFriendError(null);
               setShowFriendModal(true);
             }}
-            className="text-[11px] font-semibold text-muted hover:text-[#0F766E] flex items-center gap-0.5"
+            className="text-[11px] font-medium text-[#999999] hover:text-[#0F766E] flex items-center gap-0.5"
           >
             <Plus className="w-3 h-3" />
             <span>add</span>
           </button>
         </div>
 
-        <div className="space-y-0.5 max-h-56 overflow-y-auto">
+        <div className="space-y-0.5 max-h-56 overflow-y-auto pt-0.5">
           {filteredFriends.map((f) => {
             const active = location.pathname === `/friend/${f.id}`;
             return (
               <Link
                 key={f.id}
                 to={`/friend/${f.id}`}
-                className={`flex items-center gap-2 px-2 py-1 border-l-4 transition-colors truncate text-xs ${
+                className={`flex items-center gap-1.5 px-2 py-1 border-l-[6px] transition-colors truncate text-xs ${
                   active
-                    ? 'border-[#0F766E] text-[#0F766E] font-bold bg-[#0F766E]/5'
-                    : 'border-transparent text-muted hover:text-text'
+                    ? 'border-[#0F766E] text-[#0F766E] font-bold'
+                    : 'border-transparent text-muted hover:text-text hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
                 }`}
               >
-                <UserIcon className="w-3 h-3 shrink-0 opacity-75" />
+                <UserIcon className="w-3 h-3 shrink-0 opacity-70" />
                 <span className="truncate">{f.name}</span>
               </Link>
             );
@@ -233,21 +233,21 @@ export const SplitwiseSidebar: React.FC = () => {
       </div>
 
       {/* Invite Friends Mini Box (Signature Splitwise Widget) */}
-      <div className="rounded border border-border bg-card overflow-hidden shadow-sm">
-        <div className="px-2.5 py-1.5 bg-[#0F766E] text-white font-bold text-xs">
+      <div className="rounded-[3px] border border-[#CCCCCC] dark:border-border bg-card overflow-hidden">
+        <div className="px-2.5 py-1 bg-[#0F766E] text-white font-bold text-xs">
           Invite friends
         </div>
-        <form onSubmit={handleInvite} className="p-2.5 space-y-2">
+        <form onSubmit={handleInvite} className="p-2 space-y-1.5">
           <input
             type="email"
             value={inviteEmail}
             onChange={(e) => setInviteEmail(e.target.value)}
             placeholder="Enter an email address"
-            className="w-full px-2 py-1.5 rounded border border-border bg-bg text-text text-xs focus:outline-none focus:border-primary"
+            className="w-full px-2 py-1 rounded-[3px] border border-[#CCCCCC] dark:border-border bg-card text-text text-xs focus:outline-none focus:border-[#0F766E]"
           />
           <button
             type="submit"
-            className="px-3 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-[#0F766E] hover:text-white border border-border text-text font-semibold text-xs transition-colors inline-flex items-center gap-1"
+            className="px-2.5 py-1 rounded-[3px] bg-[#F5F5F5] dark:bg-slate-800 hover:bg-[#0F766E] hover:text-white border border-[#CCCCCC] dark:border-border text-text font-semibold text-[11px] transition-colors inline-flex items-center gap-1"
           >
             <Send className="w-3 h-3" />
             <span>Send invite</span>

@@ -1,5 +1,4 @@
-import React, { useState, useEffect, Suspense, lazy } from 'react';
-import { useLocation } from 'react-router-dom';
+import React, { useState, Suspense, lazy } from 'react';
 import { Plus } from 'lucide-react';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
@@ -22,17 +21,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const [mobileAddOpen, setMobileAddOpen] = useState(false);
   const { isAuthenticated } = useAuth();
   const { groups } = useEvenlyData();
-  const location = useLocation();
-
-  useEffect(() => {
-    const hasSeen = localStorage.getItem('evenly_tour_seen');
-    if (!hasSeen && isAuthenticated && location.pathname === '/dashboard') {
-      const timer = setTimeout(() => {
-        setRunTour(true);
-      }, 900);
-      return () => clearTimeout(timer);
-    }
-  }, [isAuthenticated, location.pathname]);
 
   const handleFinishTour = () => {
     setRunTour(false);
@@ -49,20 +37,22 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
       {isAuthenticated ? (
         <>
-          <main className="flex-1 w-full max-w-5xl mx-auto px-2.5 sm:px-4 py-4 pb-28 md:pb-8 relative z-10">
+          <main className="flex-1 w-full max-w-[980px] mx-auto px-0 sm:px-3 pt-0 pb-24 md:pb-8 relative z-10">
             {/* Exact Splitwise 3-Column Web Workspace */}
-            <div className="flex items-start gap-4 lg:gap-5">
+            <div className="flex items-stretch gap-3 lg:gap-4">
               <SplitwiseSidebar />
-              <div className="flex-1 min-w-0">{children}</div>
+              <div className="flex-1 min-w-0 bg-card md:border-x border-b border-[#CCCCCC] dark:border-border md:shadow-[0_0_12px_rgba(0,0,0,0.16)] min-h-[calc(100vh-48px)]">
+                {children}
+              </div>
               <Suspense fallback={null}>
                 <SplitwiseRightRail />
               </Suspense>
             </div>
           </main>
 
-          {/* Compact Splitwise-style App Footer (No bulky marketing block when logged in) */}
-          <footer className="hidden md:block border-t border-border/70 py-3 px-4 text-center text-[11px] text-muted">
-            Evenly — Split expenses. Stay even. • Built with integer paise precision &amp; instant UPI QR
+          {/* Compact Splitwise-style App Footer */}
+          <footer className="hidden md:block border-t border-border/70 py-2.5 px-4 text-center text-[11px] text-muted">
+            Evenly — Split expenses. Stay even. • Integer paise precision &amp; instant UPI QR
           </footer>
         </>
       ) : (

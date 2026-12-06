@@ -12,14 +12,14 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(() => {
-    return (localStorage.getItem('evenly_theme') as Theme) || 'system';
+    return (localStorage.getItem('evenly_theme') as Theme) || 'light';
   });
 
   const [isDark, setIsDark] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     const stored = localStorage.getItem('evenly_theme') as Theme;
     if (stored === 'dark') return true;
-    if (stored === 'light') return false;
+    if (stored === 'light' || !stored) return false;
     return window.matchMedia('(prefers-color-scheme: dark)').matches;
   });
 
