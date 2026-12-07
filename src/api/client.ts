@@ -3,19 +3,36 @@ import {
   type Expense,
   type User,
   type Activity,
-  CURRENT_USER,
-  DEMO_USERS,
-  DEMO_GROUPS,
-  INITIAL_EXPENSES,
-  INITIAL_ACTIVITIES,
 } from './mockData';
+import type { GoogleUserProfile } from '../lib/googleAuth';
+
+interface StoredAccount extends User {
+  passwordHash?: string;
+}
 
 const STORAGE_KEYS = {
   USER: 'evenly_user',
-  GROUPS: 'evenly_groups',
-  EXPENSES: 'evenly_expenses',
-  ACTIVITIES: 'evenly_activities',
-  FRIENDS: 'evenly_friends',
+  ACCOUNTS: 'evenly_accounts',
+  GROUPS_PREFIX: 'evenly_groups_',
+  EXPENSES_PREFIX: 'evenly_expenses_',
+  ACTIVITIES_PREFIX: 'evenly_activities_',
+  FRIENDS_PREFIX: 'evenly_friends_',
+};
+
+const AVATAR_COLORS = [
+  'bg-teal-600',
+  'bg-emerald-600',
+  'bg-amber-600',
+  'bg-orange-600',
+  'bg-cyan-600',
+  'bg-blue-600',
+];
+
+const FALLBACK_GUEST: User = {
+  id: 'guest',
+  name: 'Guest',
+  email: '',
+  avatarColor: 'bg-teal-600',
 };
 
 export function emitDataChange() {
@@ -37,31 +54,149 @@ function createId(prefix: string): string {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 }
 
-// Initialize localStorage with demo data if not already set
-function initializeStorage() {
-  if (!localStorage.getItem(STORAGE_KEYS.USER)) {
-    localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(CURRENT_USER));
+async function hashPassword(password: string): Promise<string> {
+  try {
+    if (typeof crypto !== 'undefined' && crypto.subtle) {
+      const encoded = new TextEncoder().encode(`evenly_v1:${password}`);
+      const digest = await crypto.subtle.digest('SHA-256', encoded);
+      return Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+  } catch {
+    // Fallback below when SubtleCrypto is unavailable
   }
-  if (!localStorage.getItem(STORAGE_KEYS.GROUPS)) {
-    localStorage.setItem(STORAGE_KEYS.GROUPS, JSON.stringify(DEMO_GROUPS));
+  let h = 2166136261;
+  for (let i = 0; i < password.length; i += 1) {
+    h ^= password.charCodeAt(i);
+    h = Math.imul(h, 16777619);
   }
-  if (!localStorage.getItem(STORAGE_KEYS.EXPENSES)) {
-    localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify(INITIAL_EXPENSES));
-  }
-  if (!localStorage.getItem(STORAGE_KEYS.ACTIVITIES)) {
-    localStorage.setItem(STORAGE_KEYS.ACTIVITIES, JSON.stringify(INITIAL_ACTIVITIES));
-  }
-  if (!localStorage.getItem(STORAGE_KEYS.FRIENDS)) {
-    localStorage.setItem(STORAGE_KEYS.FRIENDS, JSON.stringify(DEMO_USERS.filter((u) => u.id !== CURRENT_USER.id)));
-  }
+  return `fnv_${(h >>> 0).toString(16)}`;
 }
 
-initializeStorage();
+function getActiveUserId(): string {
+  const user = safeGet<User | null>(STORAGE_KEYS.USER, null);
+  return user?.id || 'guest';
+}
+
+function scopedKey(prefix: string, userId?: string): string {
+  return `${prefix}${userId || getActiveUserId()}`;
+}
+
+function getAccounts(): StoredAccount[] {
+  return safeGet<StoredAccount[]>(STORAGE_KEYS.ACCOUNTS, []);
+}
+
+function saveAccounts(accounts: StoredAccount[]): void {
+  localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(accounts));
+}
+
+function toPublicUser(account: StoredAccount): User {
+  const { passwordHash: _ignored, ...user } = account;
+  return user;
+}
 
 export const api = {
   getCurrentUser: (): User => {
-    initializeStorage();
-    return safeGet<User>(STORAGE_KEYS.USER, CURRENT_USER);
+    return safeGet<User>(STORAGE_KEYS.USER, FALLBACK_GUEST);
+  },
+
+  registerEmailAccount: async (name: string, email: string, password: string): Promise<User> => {
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanName = name.trim();
+    const accounts = getAccounts();
+    const existing = accounts.find((a) => a.email.toLowerCase() === cleanEmail);
+
+    if (existing) {
+      if (existing.authProvider === 'google' && !existing.passwordHash) {
+        throw new Error('This email is registered with Google Sign-In. Please click "Continue with Google".');
+      }
+      throw new Error('An account with this email already exists. Please log in instead.');
+    }
+
+    const passwordHash = await hashPassword(password);
+    const newAccount: StoredAccount = {
+      id: createId('u'),
+      name: cleanName,
+      email: email.trim(),
+      avatarColor: AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)],
+      authProvider: 'email',
+      upiId: `${cleanEmail.split('@')[0]}@okaxis`,
+      passwordHash,
+    };
+
+    saveAccounts([newAccount, ...accounts]);
+    const publicUser = toPublicUser(newAccount);
+    localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(publicUser));
+    emitDataChange();
+    return publicUser;
+  },
+
+  authenticateEmailAccount: async (email: string, password: string): Promise<User> => {
+    const cleanEmail = email.trim().toLowerCase();
+    const accounts = getAccounts();
+    const existing = accounts.find((a) => a.email.toLowerCase() === cleanEmail);
+
+    if (!existing) {
+      throw new Error('No account found with that email. Please Sign up or Continue with Google.');
+    }
+    if (existing.authProvider === 'google' && !existing.passwordHash) {
+      throw new Error('This account uses Google Sign-In. Please click "Continue with Google".');
+    }
+
+    const passwordHash = await hashPassword(password);
+    if (existing.passwordHash !== passwordHash) {
+      throw new Error('Incorrect password. Please try again.');
+    }
+
+    const publicUser = toPublicUser(existing);
+    localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(publicUser));
+    emitDataChange();
+    return publicUser;
+  },
+
+  upsertGoogleAccount: (profile: GoogleUserProfile): User => {
+    const cleanEmail = profile.email.trim().toLowerCase();
+    const googleId = `google_${profile.sub}`;
+    const accounts = getAccounts();
+    const existingIdx = accounts.findIndex(
+      (a) => a.id === googleId || a.email.toLowerCase() === cleanEmail
+    );
+
+    let savedAccount: StoredAccount;
+    if (existingIdx >= 0) {
+      savedAccount = {
+        ...accounts[existingIdx],
+        name: profile.name || accounts[existingIdx].name,
+        email: profile.email,
+        avatarUrl: profile.picture || accounts[existingIdx].avatarUrl,
+        authProvider: 'google',
+      };
+      const next = [...accounts];
+      next[existingIdx] = savedAccount;
+      saveAccounts(next);
+    } else {
+      savedAccount = {
+        id: googleId,
+        name: profile.name,
+        email: profile.email,
+        avatarColor: 'bg-[#0F766E]',
+        avatarUrl: profile.picture,
+        authProvider: 'google',
+        upiId: `${cleanEmail.split('@')[0]}@okaxis`,
+      };
+      saveAccounts([savedAccount, ...accounts]);
+    }
+
+    const publicUser = toPublicUser(savedAccount);
+    localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(publicUser));
+    emitDataChange();
+    return publicUser;
+  },
+
+  clearSession: (): void => {
+    localStorage.removeItem(STORAGE_KEYS.USER);
+    emitDataChange();
   },
 
   updateCurrentUser: (updates: Partial<User>): User => {
@@ -69,7 +204,15 @@ export const api = {
     const updated = { ...current, ...updates };
     localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(updated));
 
-    // Propagate user profile updates (e.g. name, upiId) into group member snapshots
+    // Persist profile changes back to accounts registry
+    const accounts = getAccounts();
+    const accIdx = accounts.findIndex((a) => a.id === updated.id);
+    if (accIdx >= 0) {
+      accounts[accIdx] = { ...accounts[accIdx], ...updates };
+      saveAccounts(accounts);
+    }
+
+    // Propagate user profile updates into group member snapshots
     const groups = api.getGroups();
     let changed = false;
     const nextGroups = groups.map((g) => {
@@ -82,7 +225,7 @@ export const api = {
       };
     });
     if (changed) {
-      localStorage.setItem(STORAGE_KEYS.GROUPS, JSON.stringify(nextGroups));
+      localStorage.setItem(scopedKey(STORAGE_KEYS.GROUPS_PREFIX), JSON.stringify(nextGroups));
     }
 
     emitDataChange();
@@ -90,15 +233,15 @@ export const api = {
   },
 
   getAllUsers: (): User[] => {
-    initializeStorage();
     const current = api.getCurrentUser();
-    const customFriends = safeGet<User[]>(STORAGE_KEYS.FRIENDS, []);
+    const customFriends = safeGet<User[]>(scopedKey(STORAGE_KEYS.FRIENDS_PREFIX), []);
     const groups = api.getGroups();
     const map = new Map<string, User>();
-    DEMO_USERS.forEach((u) => map.set(u.id, u));
     customFriends.forEach((u) => map.set(u.id, u));
     groups.forEach((g) => g.members.forEach((m) => map.set(m.id, m)));
-    map.set(current.id, current);
+    if (current.id !== 'guest') {
+      map.set(current.id, current);
+    }
     return Array.from(map.values());
   },
 
@@ -108,7 +251,6 @@ export const api = {
   },
 
   addFriend: (friendData: { name: string; email: string; upiId?: string }): User => {
-    initializeStorage();
     const allUsers = api.getAllUsers();
     const cleanEmail = friendData.email.trim().toLowerCase();
     const existing = allUsers.find((u) => u.email.toLowerCase() === cleanEmail);
@@ -116,14 +258,6 @@ export const api = {
       throw new Error(`${existing.name} (${existing.email}) is already in your friends list.`);
     }
 
-    const colors = [
-      'bg-teal-600',
-      'bg-emerald-600',
-      'bg-amber-600',
-      'bg-orange-600',
-      'bg-cyan-600',
-      'bg-blue-600',
-    ];
     const newFriend: User = {
       id: createId('u'),
       name: friendData.name.trim(),
@@ -131,18 +265,18 @@ export const api = {
       upiId:
         friendData.upiId?.trim() ||
         `${friendData.name.toLowerCase().replace(/[^a-z0-9]/g, '')}@okaxis`,
-      avatarColor: colors[Math.floor(Math.random() * colors.length)],
+      avatarColor: AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)],
     };
 
-    const stored = safeGet<User[]>(STORAGE_KEYS.FRIENDS, []);
-    localStorage.setItem(STORAGE_KEYS.FRIENDS, JSON.stringify([newFriend, ...stored]));
+    const key = scopedKey(STORAGE_KEYS.FRIENDS_PREFIX);
+    const stored = safeGet<User[]>(key, []);
+    localStorage.setItem(key, JSON.stringify([newFriend, ...stored]));
     emitDataChange();
     return newFriend;
   },
 
   getGroups: (): Group[] => {
-    initializeStorage();
-    return safeGet<Group[]>(STORAGE_KEYS.GROUPS, DEMO_GROUPS);
+    return safeGet<Group[]>(scopedKey(STORAGE_KEYS.GROUPS_PREFIX), []);
   },
 
   getGroupById: (id: string): Group | undefined => {
@@ -154,9 +288,8 @@ export const api = {
     const groups = api.getGroups();
     const allUsers = api.getAllUsers();
     const members = allUsers.filter((u) => memberIds.includes(u.id));
-    // Ensure current user is always included
     const currentUser = api.getCurrentUser();
-    if (!members.find((m) => m.id === currentUser.id)) {
+    if (currentUser.id !== 'guest' && !members.find((m) => m.id === currentUser.id)) {
       members.push(currentUser);
     }
 
@@ -171,7 +304,7 @@ export const api = {
     };
 
     const updated = [newGroup, ...groups];
-    localStorage.setItem(STORAGE_KEYS.GROUPS, JSON.stringify(updated));
+    localStorage.setItem(scopedKey(STORAGE_KEYS.GROUPS_PREFIX), JSON.stringify(updated));
     emitDataChange();
     return newGroup;
   },
@@ -181,7 +314,7 @@ export const api = {
     const nextGroups = groups.map((g) =>
       g.id === groupId ? { ...g, simplifyDebts: g.simplifyDebts === false ? true : false } : g
     );
-    localStorage.setItem(STORAGE_KEYS.GROUPS, JSON.stringify(nextGroups));
+    localStorage.setItem(scopedKey(STORAGE_KEYS.GROUPS_PREFIX), JSON.stringify(nextGroups));
     const updated = nextGroups.find((g) => g.id === groupId);
     if (!updated) throw new Error('Group not found');
     emitDataChange();
@@ -204,18 +337,7 @@ export const api = {
       throw new Error(`${duplicate.name} is already a member of ${group.name}.`);
     }
 
-    const colors = [
-      'bg-teal-600',
-      'bg-emerald-600',
-      'bg-amber-600',
-      'bg-orange-600',
-      'bg-rose-600',
-      'bg-cyan-600',
-      'bg-blue-600',
-      'bg-slate-600',
-    ];
-    const randomColor = memberData.avatarColor || colors[Math.floor(Math.random() * colors.length)];
-
+    const randomColor = memberData.avatarColor || AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)];
     const newMember: User = {
       id: memberData.id || createId('u'),
       name: memberData.name.trim(),
@@ -226,7 +348,14 @@ export const api = {
     };
 
     group.members.push(newMember);
-    localStorage.setItem(STORAGE_KEYS.GROUPS, JSON.stringify(groups));
+    localStorage.setItem(scopedKey(STORAGE_KEYS.GROUPS_PREFIX), JSON.stringify(groups));
+
+    // Also add into friends directory if not already saved
+    const friendsKey = scopedKey(STORAGE_KEYS.FRIENDS_PREFIX);
+    const friends = safeGet<User[]>(friendsKey, []);
+    if (!friends.some((f) => f.id === newMember.id || f.email.toLowerCase() === cleanEmail)) {
+      localStorage.setItem(friendsKey, JSON.stringify([newMember, ...friends]));
+    }
 
     api.addActivity({
       type: 'expense_added',
@@ -237,6 +366,7 @@ export const api = {
       userName: newMember.name,
     });
 
+    emitDataChange();
     return group;
   },
 
@@ -253,7 +383,8 @@ export const api = {
     if (memberIdx === -1) throw new Error('Member not found');
 
     group.members[memberIdx] = { ...group.members[memberIdx], ...updates };
-    localStorage.setItem(STORAGE_KEYS.GROUPS, JSON.stringify(groups));
+    localStorage.setItem(scopedKey(STORAGE_KEYS.GROUPS_PREFIX), JSON.stringify(groups));
+    emitDataChange();
     return group;
   },
 
@@ -265,7 +396,6 @@ export const api = {
     const group = groups.find((g) => g.id === groupId);
     if (!group) return { success: false, error: 'Group not found' };
 
-    // Check if member is involved in unpaid group expenses
     const expenses = api.getExpenses(groupId);
     const hasUnsettled = expenses.some(
       (e) =>
@@ -281,14 +411,13 @@ export const api = {
     }
 
     group.members = group.members.filter((m) => m.id !== memberId);
-    localStorage.setItem(STORAGE_KEYS.GROUPS, JSON.stringify(groups));
+    localStorage.setItem(scopedKey(STORAGE_KEYS.GROUPS_PREFIX), JSON.stringify(groups));
+    emitDataChange();
     return { success: true };
   },
 
   getExpenses: (groupId?: string): Expense[] => {
-    initializeStorage();
-    const stored = localStorage.getItem(STORAGE_KEYS.EXPENSES);
-    const expenses: Expense[] = stored ? JSON.parse(stored) : INITIAL_EXPENSES;
+    const expenses = safeGet<Expense[]>(scopedKey(STORAGE_KEYS.EXPENSES_PREFIX), []);
     if (groupId) {
       return expenses.filter((e) => e.groupId === groupId);
     }
@@ -304,9 +433,8 @@ export const api = {
     };
 
     const updated = [newExpense, ...expenses];
-    localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify(updated));
+    localStorage.setItem(scopedKey(STORAGE_KEYS.EXPENSES_PREFIX), JSON.stringify(updated));
 
-    // Log activity
     const currentUser = api.getCurrentUser();
     const group = newExpense.groupId === 'non_group' ? undefined : api.getGroupById(newExpense.groupId);
     const allUsers = api.getAllUsers();
@@ -342,7 +470,7 @@ export const api = {
     };
     const nextExpenses = [...expenses];
     nextExpenses[idx] = updatedExpense;
-    localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify(nextExpenses));
+    localStorage.setItem(scopedKey(STORAGE_KEYS.EXPENSES_PREFIX), JSON.stringify(nextExpenses));
 
     const currentUser = api.getCurrentUser();
     const group =
@@ -381,7 +509,7 @@ export const api = {
     };
     const nextExpenses = [...expenses];
     nextExpenses[idx] = updatedExpense;
-    localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify(nextExpenses));
+    localStorage.setItem(scopedKey(STORAGE_KEYS.EXPENSES_PREFIX), JSON.stringify(nextExpenses));
     emitDataChange();
     return updatedExpense;
   },
@@ -389,14 +517,12 @@ export const api = {
   deleteExpense: (id: string) => {
     const expenses = api.getExpenses();
     const updated = expenses.filter((e) => e.id !== id);
-    localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify(updated));
+    localStorage.setItem(scopedKey(STORAGE_KEYS.EXPENSES_PREFIX), JSON.stringify(updated));
     emitDataChange();
   },
 
   getActivities: (): Activity[] => {
-    initializeStorage();
-    const stored = localStorage.getItem(STORAGE_KEYS.ACTIVITIES);
-    return stored ? JSON.parse(stored) : INITIAL_ACTIVITIES;
+    return safeGet<Activity[]>(scopedKey(STORAGE_KEYS.ACTIVITIES_PREFIX), []);
   },
 
   addActivity: (activity: Omit<Activity, 'id' | 'timestamp'>): Activity => {
@@ -407,7 +533,7 @@ export const api = {
       timestamp: 'Just now',
     };
     const updated = [newActivity, ...activities.slice(0, 20)];
-    localStorage.setItem(STORAGE_KEYS.ACTIVITIES, JSON.stringify(updated));
+    localStorage.setItem(scopedKey(STORAGE_KEYS.ACTIVITIES_PREFIX), JSON.stringify(updated));
     return newActivity;
   },
 
@@ -424,7 +550,6 @@ export const api = {
     const fromUser = findUser(fromUserId);
     const toUser = findUser(toUserId);
 
-    // Create a settlement expense
     api.addExpense({
       groupId,
       description: `Settlement: ${fromUser?.name || 'Payer'} paid ${toUser?.name || 'Receiver'}`,
@@ -445,15 +570,6 @@ export const api = {
       groupName: group?.name || 'Direct Settlement',
       userName: fromUser?.name || 'User',
     });
-    emitDataChange();
-  },
-
-  resetDemoData: () => {
-    localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(CURRENT_USER));
-    localStorage.setItem(STORAGE_KEYS.GROUPS, JSON.stringify(DEMO_GROUPS));
-    localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify(INITIAL_EXPENSES));
-    localStorage.setItem(STORAGE_KEYS.ACTIVITIES, JSON.stringify(INITIAL_ACTIVITIES));
-    localStorage.setItem(STORAGE_KEYS.FRIENDS, JSON.stringify(DEMO_USERS.filter((u) => u.id !== CURRENT_USER.id)));
     emitDataChange();
   },
 };

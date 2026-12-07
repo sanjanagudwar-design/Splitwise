@@ -3,6 +3,8 @@ export interface User {
   name: string;
   email: string;
   avatarColor: string;
+  avatarUrl?: string;
+  authProvider?: 'email' | 'google';
   upiId?: string;
   phone?: string;
 }

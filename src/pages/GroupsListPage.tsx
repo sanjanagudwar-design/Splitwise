@@ -74,7 +74,13 @@ export const GroupsListPage: React.FC = () => {
 
       {/* Classic Splitwise Groups List with Member Breakdown Sub-lines */}
       <div className="divide-y divide-border">
-        {groups.map((group) => {
+        {groups.length === 0 ? (
+          <div className="p-10 text-center text-xs text-muted space-y-2">
+            <p className="font-semibold text-text">No groups yet.</p>
+            <p>Click &ldquo;Start a new group&rdquo; above to organize shared expenses for a trip or home.</p>
+          </div>
+        ) : (
+        groups.map((group) => {
           const groupExpenses = expenses.filter((e) => e.groupId === group.id);
           const balances = calculateBalances(groupExpenses, group.members);
           const userBal = balances[currentUser.id]?.netPaise || 0;
@@ -158,7 +164,8 @@ export const GroupsListPage: React.FC = () => {
               </div>
             </Link>
           );
-        })}
+        })
+        )}
       </div>
 
       {/* Create Group Modal */}

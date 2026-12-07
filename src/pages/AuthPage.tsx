@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useForm } from 'react-hook-form';
@@ -11,6 +11,9 @@ import {
   Loader2,
   AlertCircle,
   Smartphone,
+  Copy,
+  Check,
+  ExternalLink,
 } from 'lucide-react';
 import { Logo } from '../components/ui/Logo';
 import { LanguageSelector } from '../components/ui/LanguageSelector';
@@ -18,6 +21,7 @@ import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { PhoneViewModal } from '../components/ui/PhoneViewModal';
 import { isInsidePhonePreview } from '../lib/phonePreview';
 import { useAuth } from '../context/AuthContext';
+import { getGoogleClientId, isEnvGoogleClientId, saveGoogleClientId } from '../lib/googleAuth';
 
 const loginSchema = z.object({
   email: z.string().min(1, 'Email is required').email('Invalid email address'),
@@ -44,15 +48,27 @@ type SignupFormValues = z.infer<typeof signupSchema>;
 export const AuthPage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { login, signup, demoLogin } = useAuth();
+  const location = useLocation();
+  const { login, signup, loginWithGoogle } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<'login' | 'signup'>('login');
+  const [activeTab, setActiveTab] = useState<'login' | 'signup'>(
+    location.pathname === '/signup' ? 'signup' : 'login'
+  );
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [showGoogleSetup, setShowGoogleSetup] = useState(false);
+  const [googleClientIdInput, setGoogleClientIdInput] = useState(() => getGoogleClientId());
+  const [copiedOrigin, setCopiedOrigin] = useState(false);
   const [phoneViewOpen, setPhoneViewOpen] = useState(false);
   const inPhonePreview = isInsidePhonePreview();
+
+  useEffect(() => {
+    setActiveTab(location.pathname === '/signup' ? 'signup' : 'login');
+    setAuthError(null);
+  }, [location.pathname]);
 
   // Forms
   const {
@@ -62,8 +78,8 @@ export const AuthPage: React.FC = () => {
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: 'rahul@example.com',
-      password: 'password123',
+      email: '',
+      password: '',
       rememberMe: true,
     },
   });
@@ -111,8 +127,8 @@ export const AuthPage: React.FC = () => {
     try {
       await login(data.email, data.password);
       navigate('/dashboard');
-    } catch {
-      setAuthError('Invalid credentials. Please try again or use the demo account.');
+    } catch (err: unknown) {
+      setAuthError(err instanceof Error ? err.message : 'Invalid email or password.');
     } finally {
       setIsLoading(false);
     }
@@ -124,16 +140,53 @@ export const AuthPage: React.FC = () => {
     try {
       await signup(data.name, data.email, data.password);
       navigate('/dashboard');
-    } catch {
-      setAuthError('Could not create account. Please try again.');
+    } catch (err: unknown) {
+      setAuthError(err instanceof Error ? err.message : 'Could not create account.');
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleDemoAccount = () => {
-    demoLogin();
-    navigate('/dashboard');
+  const handleGoogleSignIn = async (overrideId?: string) => {
+    setAuthError(null);
+    const activeClientId = (overrideId ?? getGoogleClientId()).trim();
+    if (!activeClientId) {
+      setShowGoogleSetup(true);
+      return;
+    }
+
+    setIsGoogleLoading(true);
+    try {
+      await loginWithGoogle(activeClientId);
+      setShowGoogleSetup(false);
+      navigate('/dashboard');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Google Sign-In failed.';
+      if (msg === 'GOOGLE_CLIENT_ID_MISSING') {
+        setShowGoogleSetup(true);
+      } else {
+        setAuthError(msg);
+      }
+    } finally {
+      setIsGoogleLoading(false);
+    }
+  };
+
+  const handleSaveGoogleClientId = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    try {
+      const saved = saveGoogleClientId(googleClientIdInput);
+      await handleGoogleSignIn(saved);
+    } catch (err: unknown) {
+      setAuthError(err instanceof Error ? err.message : 'Invalid Google OAuth Client ID.');
+    }
+  };
+
+  const handleCopyOrigin = () => {
+    navigator.clipboard.writeText(window.location.origin);
+    setCopiedOrigin(true);
+    setTimeout(() => setCopiedOrigin(false), 2000);
   };
 
   return (
@@ -141,7 +194,9 @@ export const AuthPage: React.FC = () => {
       {/* Classic Splitwise Solid Teal Top Header */}
       <header className="w-full bg-[#0F766E] text-white border-b border-[#0B5A54] shadow-sm">
         <div className="max-w-[980px] mx-auto px-4 h-12 flex items-center justify-between">
-          <Logo size="sm" variant="light" showTagline={false} />
+          <Link to="/" className="flex items-center shrink-0">
+            <Logo size="sm" variant="light" showTagline={false} />
+          </Link>
           <div className="flex items-center gap-2">
             {!inPhonePreview && (
               <button
@@ -173,18 +228,6 @@ export const AuthPage: React.FC = () => {
             </p>
           </div>
 
-          {/* Quick Demo Button */}
-          <button
-            type="button"
-            onClick={handleDemoAccount}
-            className="w-full mb-5 py-2.5 px-4 rounded-[4px] bg-[#EA580C] hover:bg-[#C2410C] text-white text-sm font-semibold border-b-2 border-[#C2410C] flex items-center justify-center gap-2 transition-colors"
-          >
-            <span>{t('auth.demoButton')}</span>
-            <span className="text-[10px] bg-white/20 text-white px-2 py-0.5 rounded font-bold uppercase">
-              Instant
-            </span>
-          </button>
-
           {/* Tab Selector */}
           <div className="grid grid-cols-2 border-b border-border mb-5">
             <button
@@ -207,10 +250,10 @@ export const AuthPage: React.FC = () => {
                 setActiveTab('signup');
                 setAuthError(null);
               }}
-              className={`py-2 text-sm font-semibold rounded-xl transition-all ${
+              className={`py-2 text-xs font-bold border-b-2 transition-colors ${
                 activeTab === 'signup'
-                  ? 'bg-primary text-white shadow-sm'
-                  : 'text-muted hover:text-text'
+                  ? 'border-[#0F766E] text-[#0F766E]'
+                  : 'border-transparent text-muted hover:text-text'
               }`}
             >
               {t('auth.tabSignup')}
@@ -474,32 +517,118 @@ export const AuthPage: React.FC = () => {
             </span>
           </div>
 
-          {/* Google Button (UI) */}
+          {/* Google Sign-In Button (Real Google OAuth) */}
           <button
             type="button"
-            onClick={handleDemoAccount}
-            className="w-full py-2.5 px-4 rounded-xl border border-border bg-card hover:bg-bg text-text text-sm font-medium flex items-center justify-center gap-2.5 shadow-sm transition-colors"
+            disabled={isGoogleLoading}
+            onClick={() => handleGoogleSignIn()}
+            className="w-full py-2.5 px-4 rounded-[4px] border border-[#CCCCCC] dark:border-border bg-card hover:bg-bg text-text text-sm font-semibold flex items-center justify-center gap-2.5 shadow-sm transition-colors disabled:opacity-60"
           >
-            <svg className="w-4 h-4" viewBox="0 0 24 24">
-              <path
-                fill="#4285F4"
-                d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"
-              />
-              <path
-                fill="#34A853"
-                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.33 24 12 24z"
-              />
-              <path
-                fill="#FBBC05"
-                d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.98 0 12s.45 3.82 1.25 5.42l4.03-3.15z"
-              />
-              <path
-                fill="#EA4335"
-                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
-              />
-            </svg>
-            <span>{t('auth.googleButton')}</span>
+            {isGoogleLoading ? (
+              <Loader2 className="w-4 h-4 animate-spin text-[#0F766E]" />
+            ) : (
+              <svg className="w-4 h-4" viewBox="0 0 24 24">
+                <path
+                  fill="#4285F4"
+                  d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.33 24 12 24z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.98 0 12s.45 3.82 1.25 5.42l4.03-3.15z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
+                />
+              </svg>
+            )}
+            <span>{isGoogleLoading ? 'Connecting to Google...' : t('auth.googleButton')}</span>
           </button>
+
+          {!isEnvGoogleClientId() && getGoogleClientId() && !showGoogleSetup && (
+            <div className="mt-2 text-right">
+              <button
+                type="button"
+                onClick={() => setShowGoogleSetup(true)}
+                className="text-[11px] font-medium text-muted hover:text-[#0F766E] underline"
+              >
+                Change Google OAuth Client ID
+              </button>
+            </div>
+          )}
+
+          {/* Real Google OAuth Setup Drawer (shown only if no Client ID is configured yet) */}
+          {showGoogleSetup && (
+            <form
+              onSubmit={handleSaveGoogleClientId}
+              className="mt-4 p-4 rounded-[6px] border border-[#0F766E]/30 bg-[#0F766E]/5 space-y-3 text-xs"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-bold text-text">Connect Real Google Sign-In</p>
+                <a
+                  href="https://console.cloud.google.com/apis/credentials"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[11px] font-bold text-[#0F766E] hover:underline inline-flex items-center gap-1"
+                >
+                  <span>Google Cloud Console</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+
+              <p className="text-[11px] text-muted leading-relaxed">
+                Google Sign-In uses real OAuth 2.0 (never a demo account). Create a <strong>Web application</strong> OAuth Client ID in Google Cloud Console and authorize this origin:
+              </p>
+
+              <div className="flex items-center gap-1.5">
+                <code className="flex-1 px-2 py-1.5 rounded bg-card border border-border font-mono text-[11px] text-text truncate">
+                  {typeof window !== 'undefined' ? window.location.origin : ''}
+                </code>
+                <button
+                  type="button"
+                  onClick={handleCopyOrigin}
+                  className="px-2.5 py-1.5 rounded border border-border bg-card hover:bg-bg text-[11px] font-semibold text-text inline-flex items-center gap-1 shrink-0"
+                >
+                  {copiedOrigin ? <Check className="w-3 h-3 text-[#16A34A]" /> : <Copy className="w-3 h-3" />}
+                  <span>{copiedOrigin ? 'Copied' : 'Copy'}</span>
+                </button>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-text mb-1">
+                  Google OAuth Client ID
+                </label>
+                <input
+                  type="text"
+                  value={googleClientIdInput}
+                  onChange={(e) => setGoogleClientIdInput(e.target.value)}
+                  placeholder="1234567890-abc123def.apps.googleusercontent.com"
+                  className="w-full px-3 py-2 rounded-[4px] border border-[#CCCCCC] dark:border-border bg-card text-text font-mono text-xs focus:outline-none focus:border-[#0F766E]"
+                />
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="submit"
+                  disabled={isGoogleLoading}
+                  className="flex-1 py-2 px-3 rounded-[4px] bg-[#0F766E] hover:bg-[#115E59] text-white font-bold text-xs transition-colors"
+                >
+                  Save &amp; Sign in with Google
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowGoogleSetup(false)}
+                  className="py-2 px-3 rounded-[4px] border border-border bg-card text-xs font-semibold text-muted hover:text-text"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
         </div>
 
         <div className="text-center text-xs text-muted pt-6">

@@ -13,8 +13,7 @@
     "profile": "प्रोफाइल",
     "login": "लॉग इन",
     "signup": "साइन अप",
-    "logout": "लॉग आउट",
-    "demo": "डेमो देखें"
+    "logout": "लॉग आउट"
   },
   "auth": {
     "welcomeBack": "वापसी पर स्वागत है!",
@@ -35,7 +34,6 @@
     "forgotPassword": "पासवर्ड भूल गए?",
     "orContinueWith": "या इसके साथ आगे बढ़ें",
     "googleButton": "Google के साथ जारी रखें",
-    "demoButton": "⚡ डेमो अकाउंट आज़माएं",
     "alreadyHaveAccount": "पहले से अकाउंट है?",
     "dontHaveAccount": "अकाउंट नहीं है?",
     "passwordStrength": "पासवर्ड मजबूती",

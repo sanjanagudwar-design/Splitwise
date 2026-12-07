@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   Plane,
@@ -10,22 +10,17 @@ import {
   Plus,
   ArrowRightLeft,
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
 import { PhoneViewModal } from '../components/ui/PhoneViewModal';
 import { Logo } from '../components/ui/Logo';
+import { ThemeToggle } from '../components/ui/ThemeToggle';
+import { LanguageSelector } from '../components/ui/LanguageSelector';
+import { Footer } from '../components/layout/Footer';
 import { isInsidePhonePreview } from '../lib/phonePreview';
 
 export const LandingPage: React.FC = () => {
-  const { demoLogin } = useAuth();
-  const navigate = useNavigate();
   const [activeContext, setActiveContext] = useState<'trips' | 'housemates' | 'couples' | 'friends'>('trips');
   const [phoneViewOpen, setPhoneViewOpen] = useState(false);
   const inPhonePreview = isInsidePhonePreview();
-
-  const handleDemoClick = () => {
-    demoLogin();
-    navigate('/dashboard');
-  };
 
   const contextCopy = {
     trips: { label: 'on trips.', icon: Plane, color: 'text-[#0F766E]' },
@@ -37,11 +32,25 @@ export const LandingPage: React.FC = () => {
   return (
     <div className="min-h-screen flex flex-col bg-card text-text">
       {/* Clean Splitwise Public Top Header */}
-      <header className="w-full border-b border-[#EEEEEE] dark:border-border bg-card">
+      <header className="w-full border-b border-[#EEEEEE] dark:border-border bg-card sticky top-0 z-40">
         <div className="max-w-[980px] mx-auto px-4 h-14 flex items-center justify-between">
-          <Logo size="sm" showTagline={false} />
-          <div className="flex items-center gap-3">
-            <Link to="/login" className="text-xs sm:text-sm font-bold text-[#0F766E] hover:underline">
+          <Link to="/" className="flex items-center shrink-0">
+            <Logo size="sm" showTagline={false} />
+          </Link>
+          <div className="flex items-center gap-2 sm:gap-3">
+            {!inPhonePreview && (
+              <button
+                type="button"
+                onClick={() => setPhoneViewOpen(true)}
+                className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[4px] border border-[#CCCCCC] dark:border-border bg-card hover:bg-bg text-xs font-semibold text-text"
+              >
+                <Smartphone className="w-3.5 h-3.5 text-[#0F766E]" />
+                <span>Phone View</span>
+              </button>
+            )}
+            <LanguageSelector compact />
+            <ThemeToggle />
+            <Link to="/login" className="text-xs sm:text-sm font-bold text-[#0F766E] hover:underline px-1.5">
               Log in
             </Link>
             <Link
@@ -92,19 +101,18 @@ export const LandingPage: React.FC = () => {
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
-            <button
-              type="button"
-              onClick={handleDemoClick}
-              className="px-6 py-3 rounded-[4px] bg-[#0F766E] hover:bg-[#115E59] text-white text-sm font-bold border-b-2 border-[#115E59] flex items-center gap-2 transition-colors"
-            >
-              <span>Open Live Dashboard</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
             <Link
               to="/signup"
+              className="px-6 py-3 rounded-[4px] bg-[#0F766E] hover:bg-[#115E59] text-white text-sm font-bold border-b-2 border-[#115E59] flex items-center gap-2 transition-colors"
+            >
+              <span>Sign up</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
+              to="/login"
               className="px-5 py-3 rounded-[4px] bg-[#EA580C] hover:bg-[#C2410C] text-white text-sm font-bold border-b-2 border-[#C2410C] transition-colors"
             >
-              Sign up
+              Log in
             </Link>
             {!inPhonePreview && (
               <button
@@ -213,11 +221,13 @@ export const LandingPage: React.FC = () => {
         </div>
       </div>
 
+      <Footer />
+
       {!inPhonePreview && phoneViewOpen && (
         <PhoneViewModal
           isOpen={phoneViewOpen}
           onClose={() => setPhoneViewOpen(false)}
-          initialHash="#/dashboard"
+          initialHash="#/login"
         />
       )}
     </div>

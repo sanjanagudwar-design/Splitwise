@@ -26,10 +26,11 @@ export const Navbar: React.FC = () => {
   const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, isAuthenticated, logout, demoLogin } = useAuth();
+  const { user, isAuthenticated, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [phoneViewOpen, setPhoneViewOpen] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const inPhonePreview = isInsidePhonePreview();
   const userMenuRef = useRef<HTMLDivElement>(null);
 
@@ -67,11 +68,6 @@ export const Navbar: React.FC = () => {
     setUserMenuOpen(false);
   };
 
-  const handleDemoClick = () => {
-    demoLogin();
-    navigate('/dashboard');
-  };
-
   // Authenticated: Exact Splitwise slim solid teal top bar (aligned with max-w-5xl workspace)
   if (isAuthenticated && user) {
     return (
@@ -104,9 +100,19 @@ export const Navbar: React.FC = () => {
                 className="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-white/15 transition-colors focus:outline-none"
                 aria-label="User profile menu"
               >
-                <div className="w-6 h-6 rounded-full bg-white/20 border border-white/40 text-white text-[10px] font-bold flex items-center justify-center uppercase">
-                  {user.name.slice(0, 2)}
-                </div>
+                {user.avatarUrl && !avatarFailed ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt={user.name}
+                    onError={() => setAvatarFailed(true)}
+                    referrerPolicy="no-referrer"
+                    className="w-6 h-6 rounded-full border border-white/40 object-cover"
+                  />
+                ) : (
+                  <div className="w-6 h-6 rounded-full bg-white/20 border border-white/40 text-white text-[10px] font-bold flex items-center justify-center uppercase">
+                    {user.name.slice(0, 2)}
+                  </div>
+                )}
                 <span className="hidden sm:inline text-xs font-semibold text-white max-w-[110px] truncate">
                   {user.name}
                 </span>
@@ -239,14 +245,14 @@ export const Navbar: React.FC = () => {
           )}
           <LanguageSelector compact />
           <ThemeToggle />
-          <button
-            onClick={handleDemoClick}
-            className="hidden sm:inline-flex items-center text-xs font-semibold px-3 py-1.5 rounded-xl border border-primary/30 text-primary hover:bg-primary/10 transition-colors"
+          <Link
+            to="/login"
+            className="text-xs sm:text-sm font-bold text-[#0F766E] hover:underline px-2 py-1.5"
           >
-            {t('nav.demo')}
-          </button>
-          <Link to="/login" className="btn-primary text-xs sm:text-sm !py-1.5 !px-3.5">
             {t('nav.login')}
+          </Link>
+          <Link to="/signup" className="btn-primary text-xs sm:text-sm !py-1.5 !px-3.5">
+            {t('nav.signup')}
           </Link>
         </div>
       </div>

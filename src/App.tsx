@@ -48,15 +48,7 @@ function App() {
         {/* Public routes */}
         <Route
           path="/"
-          element={
-            isAuthenticated ? (
-              <Navigate to="/dashboard" replace />
-            ) : (
-              <Layout>
-                <LandingPage />
-              </Layout>
-            )
-          }
+          element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <LandingPage />}
         />
         <Route path="/welcome" element={<LandingPage />} />
         <Route path="/login" element={<AuthPage />} />
