@@ -1,0 +1,17 @@
+{
+  "name": "Evenly — Expense Splitter & UPI Settle",
+  "short_name": "Evenly",
+  "description": "Split expenses. Stay even. Built for Indian users with integer-paise precision and instant UPI QR settlement.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#0F766E",
+  "background_color": "#0B1120",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
