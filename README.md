@@ -11,7 +11,7 @@
 
 Evenly is a modern, portfolio-grade expense splitting and debt settlement web application built specifically for Indian flatmates, trip squads, and friend circles. Engineered with **React 19**, **TypeScript**, **Tailwind CSS**, **Framer Motion**, **Recharts**, **react-i18next**, and native **UPI QR & deep-link settlement**.
 
-> **Instant Demo Access**: Open the [Live Application](https://sanjanagudwar-design.github.io/Splitwise/) and click **Try Demo Account** (or sign in with `rahul@example.com` / `password123`).
+> **Live Authentication**: Sign up or log in with your email & password, or connect **Google OAuth 2.0** (`VITE_GOOGLE_CLIENT_ID`) on the [Live Application](https://sanjanagudwar-design.github.io/Splitwise/) — each user gets an isolated personal workspace.
 
 ---
 
@@ -22,11 +22,9 @@ Evenly is a modern, portfolio-grade expense splitting and debt settlement web ap
   - **Crisp Emerald (`#16A34A`)** strictly for incoming balances (*You are owed*).
   - **Warm Amber-Coral (`#EA580C`)** strictly for outgoing debts (*You owe*) and instant settle-up triggers.
   - **Deep Obsidian Slate (`#0B1120`)** & **Porcelain White (`#FFFFFF`)** with crisp Slate (`#E2E8F0`) borders and full Light / Dark / System mode support.
-- **✨ High-Contrast Login & Live Ledger Hero**:
-  - Razor-sharp obsidian branding (`Evenly • SPLIT EXPENSES. STAY EVEN.`) with a multi-layer live ledger preview:
-    - **Live Expense Card**: *"Goa Villa & Dinner • ₹16,400.00"* with member share chips.
-    - **Debt Simplifier Bridge**: Shows how complex pairwise debts collapse into minimal direct UPI transfers in $\mathcal{O}(V \log V)$ time.
-    - **Instant UPI Receipt**: Verified GPay settlement confirmation (`All Even ₹0.00`).
+- **🔐 Real Google Sign-In & Per-User Workspaces**:
+  - Clean Splitwise-style `#/login` and `#/signup` sheet with **Google Identity Services OAuth 2.0** (`src/lib/googleAuth.ts`) fetching real Google profile name, email, and avatar — plus email/password registration with per-user scoped local workspaces (`evenly_groups_<userId>`, `evenly_friends_<userId>`, `evenly_expenses_<userId>`).
+  - Supports setting `VITE_GOOGLE_CLIENT_ID` in `.env` or configuring your OAuth Web Client ID directly from the **Connect Real Google Sign-In** drawer on `/#/login`.
 - **📊 Authentic Splitwise 3-Column Web & 4-Tab Android Architecture**:
   - **Left Sidebar**: Dashboard, Recent Activity, All Expenses, Charts & Analytics, **Groups (`+ add`)**, **Friends (`+ add`)** with live net balance tags, and Invite Friends box.
   - **Center Workspace**: Classic Splitwise Dashboard (`total balance` / `you owe` / `you are owed`, dual-column **YOU OWE** vs **YOU ARE OWED** friend breakdowns with `view as list` / `view as chart` toggle), Group Ledgers, 1-on-1 Friend Ledgers, and month-grouped expandable expense rows with **Edit**, **Delete**, and **Comments**.
@@ -99,49 +97,60 @@ evenly-expense-splitter/
 │   └── openapi.yaml              # OpenAPI 3.0 REST API specification
 ├── src/
 │   ├── api/
-│   │   ├── client.ts             # LocalStorage-backed API client & profile/member sync
-│   │   └── mockData.ts           # Seeded Indian demo data (3 groups, 8 users, 10 expenses)
+│   │   ├── client.ts             # Per-user scoped storage API, auth registry & member sync
+│   │   └── mockData.ts           # Core domain TypeScript interfaces & shared defaults
 │   ├── components/
 │   │   ├── expense/
-│   │   │   └── AddExpenseModal.tsx   # Multi-payer, 4 split modes, GST/tip helper & receipt check
+│   │   │   ├── AddExpenseModal.tsx   # Multi-payer, 6 split modes, itemized bill, GST/tip & recurrence
+│   │   │   └── ExpenseLedgerList.tsx # Month-grouped ledger rows with Edit, Delete & Comments
 │   │   ├── group/
 │   │   │   └── ManageMembersModal.tsx # Add, quick-add, edit & safely remove group members
 │   │   ├── help/
 │   │   │   ├── GuidedTour.tsx    # Interactive react-joyride dashboard tour
 │   │   │   └── HelpDrawer.tsx    # Floating "?" drawer & FAQ accordion
 │   │   ├── layout/
-│   │   │   ├── Footer.tsx        # Responsive multi-column footer
-│   │   │   ├── Layout.tsx        # Root layout wrapper
-│   │   │   └── Navbar.tsx        # Sticky navigation, language & theme toggles
+│   │   │   ├── Footer.tsx        # Responsive footer
+│   │   │   ├── Layout.tsx        # Splitwise 3-column paper-sheet workspace wrapper
+│   │   │   ├── MobileBottomNav.tsx # Splitwise Android 4-tab bottom navigation bar
+│   │   │   ├── Navbar.tsx        # Slim #0F766E brand top bar & Google avatar menu
+│   │   │   ├── SplitwiseRightRail.tsx # Group balances, Simplify Debts toggle & UPI QR rail
+│   │   │   └── SplitwiseSidebar.tsx # Groups, Friends, filter & Invite Friends sidebar
 │   │   └── ui/
 │   │       ├── CountUp.tsx       # rAF-cleaned cubic ease-out number animator
 │   │       ├── LanguageSelector.tsx # Tri-lingual switcher (EN / मराठी / हिन्दी)
 │   │       ├── Logo.tsx          # High-contrast dual balance vector brandmark
+│   │       ├── PhoneViewModal.tsx # Interactive Android Phone View iframe simulator
 │   │       └── ThemeToggle.tsx   # Light / Dark / System mode toggle
 │   ├── context/
-│   │   ├── AuthContext.tsx       # Auth state & instant demo login
-│   │   └── ThemeContext.tsx      # Dark mode management with anti-flash persistence
+│   │   ├── AuthContext.tsx       # Real Email & Google OAuth 2.0 authentication state
+│   │   └── ThemeContext.tsx      # Light-first theme management with anti-flash persistence
 │   ├── i18n/
 │   │   ├── i18n.ts               # react-i18next configuration
 │   │   └── locales/
-│   │       ├── en.json           # English dictionary (211 keys)
-│   │       ├── hi.json           # Hindi dictionary (211 keys)
-│   │       └── mr.json           # Marathi dictionary (211 keys)
+│   │       ├── en.json           # English dictionary
+│   │       ├── hi.json           # Hindi dictionary
+│   │       └── mr.json           # Marathi dictionary
 │   ├── lib/
 │   │   ├── __tests__/
 │   │   │   ├── formatters.test.ts    # INR currency & paise conversion tests
 │   │   │   └── splitCalculator.test.ts # Split math & debt simplification tests
-│   │   ├── balanceUtils.ts       # Net balances & O(V log V) debt simplification
+│   │   ├── balanceUtils.ts       # Pairwise & simplified net balances in integer paise
 │   │   ├── formatters.ts         # en-IN currency & paise helpers
-│   │   └── splitCalculator.ts    # Exact paise arithmetic & fair remainder distribution
+│   │   ├── googleAuth.ts         # Google Identity Services OAuth 2.0 Web client
+│   │   ├── phonePreview.ts       # Android phone preview frame helpers
+│   │   ├── splitCalculator.ts    # Exact paise arithmetic & fair remainder distribution
+│   │   └── useEvenlyData.ts      # Reactive LocalStorage data hook
 │   ├── pages/
-│   │   ├── AuthPage.tsx          # Obsidian split-screen auth with live ledger stack
-│   │   ├── DashboardPage.tsx     # Decluttered 2-column executive dashboard
+│   │   ├── AllExpensesPage.tsx   # Filterable global expense ledger & CSV export
+│   │   ├── AuthPage.tsx          # Clean Splitwise-style login, signup & Google OAuth sheet
+│   │   ├── DashboardPage.tsx     # Splitwise Dashboard (YOU OWE / YOU ARE OWED + chart toggle)
+│   │   ├── FriendPage.tsx        # 1-on-1 friend ledger, reminders & UPI settle-up
+│   │   ├── FriendsListPage.tsx   # Friends directory & add-friend workflow
 │   │   ├── GroupPage.tsx         # Group expenses, balances, members & category insights
 │   │   ├── GroupsListPage.tsx    # All groups overview & creation modal
-│   │   ├── HistoryPage.tsx       # Global audit ledger & CSV export
+│   │   ├── HistoryPage.tsx       # Chronological activity feed & CSV export
 │   │   ├── InsightsPage.tsx      # Recharts spending donut & monthly trend bar chart
-│   │   ├── LandingPage.tsx       # Product showcase & interactive split sandbox
+│   │   ├── LandingPage.tsx       # Splitwise-style public homepage & UI preview
 │   │   ├── ProfilePage.tsx       # User profile, UPI ID validation & preferences
 │   │   └── SettleUpPage.tsx      # UPI QR codes, WhatsApp reminders, receipts & math proof
 │   ├── App.tsx                   # Lazy-loaded route code-splitting & route guards
@@ -166,12 +175,18 @@ cd Splitwise
 npm install
 ```
 
-### 2. Run Development Server
+### 2. Optional: Configure Google OAuth 2.0
+Copy `.env.example` to `.env` and set your Google Web OAuth Client ID (with `http://localhost:5173`, `http://127.0.0.1:5173`, and `https://sanjanagudwar-design.github.io` added to Authorized JavaScript origins in Google Cloud Console):
+```bash
+VITE_GOOGLE_CLIENT_ID="your-client-id.apps.googleusercontent.com"
+```
+
+### 3. Run Development Server
 ```bash
 npm run dev
 ```
 
-### 3. Lint, Test & Build
+### 4. Lint, Test & Build
 ```bash
 npm run lint     # oxlint static checks (0 errors)
 npm test         # Vitest suite (19/19 tests passing)
