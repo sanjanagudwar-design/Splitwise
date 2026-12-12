@@ -4,7 +4,7 @@
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0F766E?style=for-the-badge&logo=google-chrome&logoColor=white)](https://sanjanagudwar-design.github.io/Splitwise/)
 [![GitHub Repo](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/sanjanagudwar-design/Splitwise)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0F766E?style=for-the-badge)](LICENSE)
-[![Tests Passing](https://img.shields.io/badge/Vitest-23%20Passed-16A34A?style=for-the-badge&logo=vitest&logoColor=white)](src/lib/__tests__/splitCalculator.test.ts)
+[![Tests Passing](https://img.shields.io/badge/Vitest-27%20Passed-16A34A?style=for-the-badge&logo=vitest&logoColor=white)](src/lib/__tests__/splitCalculator.test.ts)
 [![Lint Clean](https://img.shields.io/badge/oxlint-0%20Errors-0F766E?style=for-the-badge)](package.json)
 
 🌐 **Live Application**: [https://sanjanagudwar-design.github.io/Splitwise/](https://sanjanagudwar-design.github.io/Splitwise/)
@@ -133,6 +133,7 @@ evenly-expense-splitter/
 │   ├── lib/
 │   │   ├── __tests__/
 │   │   │   ├── balanceUtils.test.ts  # Balance graph, pairwise & debt simplification tests
+│   │   │   ├── clientAuth.test.ts    # Google OAuth validation & per-user workspace isolation tests
 │   │   │   ├── formatters.test.ts    # INR currency & paise conversion tests
 │   │   │   └── splitCalculator.test.ts # Split math & debt simplification tests
 │   │   ├── balanceUtils.ts       # Pairwise & simplified net balances in integer paise
@@ -190,7 +191,7 @@ npm run dev
 ### 4. Lint, Test & Build
 ```bash
 npm run lint     # oxlint static checks (0 errors)
-npm test         # Vitest suite (23/23 tests passing)
+npm test         # Vitest suite (27/27 tests passing)
 npm run build    # TypeScript check + Vite production bundle
 ```
 
