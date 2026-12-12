@@ -158,32 +158,24 @@ export const SettleUpPage: React.FC = () => {
   };
 
   return (
-    <div key={refreshKey} className="space-y-6 animate-in fade-in duration-200">
-      {/* Toast Alert */}
-      {toastMessage && (
-        <div className="p-4 rounded-2xl bg-owed/15 border border-owed/30 text-owed font-bold text-sm flex items-center gap-2 shadow-lg animate-in slide-in-from-top-4 duration-200">
-          <CheckCircle className="w-5 h-5 shrink-0" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
-
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div key={refreshKey}>
+      {/* Flush Splitwise Header Band */}
+      <div className="px-4 py-3.5 bg-[#EEEEEE] dark:bg-slate-800/80 border-b border-[#DDDDDD] dark:border-border flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-text tracking-tight flex items-center gap-2.5">
-            <ArrowRightLeft className="w-7 h-7 text-accent" />
+          <h1 className="text-xl font-bold text-text tracking-tight flex items-center gap-2">
+            <ArrowRightLeft className="w-5 h-5 text-accent" />
             <span>{t('settle.title')}</span>
           </h1>
-          <p className="text-sm text-muted mt-1">{t('settle.subtitle')}</p>
+          <p className="text-xs text-muted mt-0.5">{t('settle.subtitle')}</p>
         </div>
 
         {/* Group Selector Dropdown */}
         <div className="flex items-center gap-2">
-          <label className="text-xs font-semibold text-muted uppercase">Group:</label>
+          <label className="text-[11px] font-bold text-muted uppercase">Group:</label>
           <select
             value={selectedGroupId}
             onChange={(e) => setSelectedGroupId(e.target.value)}
-            className="px-3.5 py-2 rounded-xl border border-border bg-card text-text text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-sm"
+            className="px-2.5 py-1.5 rounded-[4px] border border-[#CCCCCC] dark:border-border bg-card text-text text-xs font-semibold focus:outline-none focus:border-[#0F766E]"
           >
             <option value="all">All Groups &amp; Friends</option>
             <option value="non_group">Non-group 1-on-1</option>
@@ -196,39 +188,47 @@ export const SettleUpPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Debt Simplification Explanation Banner */}
-      <div className="p-4 rounded-3xl bg-primary/5 border border-primary/20 flex items-start gap-3.5">
-        <div className="p-2 rounded-xl bg-primary/10 text-primary shrink-0 mt-0.5">
-          <Sparkles className="w-5 h-5" />
-        </div>
-        <div className="flex-1 text-xs sm:text-sm text-text leading-relaxed">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-1">
-            <span className="font-bold text-primary">Smart Debt Minimization Active</span>
-            <button
-              type="button"
-              onClick={() => setShowAlgoModal(true)}
-              className="text-[11px] font-bold text-primary hover:underline flex items-center gap-1 shrink-0"
-            >
-              <Info className="w-3.5 h-3.5" />
-              <span>How Algorithm Simplifies Debts (Proof & Math)</span>
-            </button>
+      <div className="p-4 space-y-4">
+        {/* Toast Alert */}
+        {toastMessage && (
+          <div className="p-3 rounded-[4px] bg-owed/15 border border-owed/30 text-owed font-bold text-xs flex items-center gap-2">
+            <CheckCircle className="w-4 h-4 shrink-0" />
+            <span>{toastMessage}</span>
           </div>
-          Evenly automatically condenses complex circular debts into the minimum possible transactions.
-          Scan any recipient's UPI QR code with GPay, PhonePe, or Paytm to settle instantly with zero fees.
-        </div>
-      </div>
+        )}
 
-      {/* Simplified Transactions List */}
-      {transactions.length === 0 ? (
-        <div className="p-12 text-center rounded-3xl bg-card border border-dashed border-border space-y-3">
-          <ShieldCheck className="w-14 h-14 text-owed mx-auto stroke-1" />
-          <h3 className="text-lg font-bold text-text">{t('dashboard.youAreSettledUp')}</h3>
-          <p className="text-xs text-muted max-w-sm mx-auto">
-            All debts in this circle are currently at equilibrium. No pending payments required!
-          </p>
+        {/* Debt Simplification Explanation Banner */}
+        <div className="p-3.5 rounded-[6px] bg-primary/5 border border-primary/20 flex items-start gap-3">
+          <div className="p-1.5 rounded bg-primary/10 text-primary shrink-0 mt-0.5">
+            <Sparkles className="w-4 h-4" />
+          </div>
+          <div className="flex-1 text-xs text-text leading-relaxed">
+            <div className="flex flex-wrap items-center justify-between gap-1 mb-0.5">
+              <span className="font-bold text-primary">Smart Debt Minimization Active</span>
+              <button
+                type="button"
+                onClick={() => setShowAlgoModal(true)}
+                className="text-[11px] font-bold text-primary hover:underline flex items-center gap-1 shrink-0"
+              >
+                <Info className="w-3.5 h-3.5" />
+                <span>Proof &amp; Math</span>
+              </button>
+            </div>
+            Evenly condenses circular debts into minimum direct UPI transfers.
+          </div>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5" id="tour-settle-list">
+
+        {/* Simplified Transactions List */}
+        {transactions.length === 0 ? (
+          <div className="p-8 text-center rounded-[6px] bg-card border border-dashed border-[#CCCCCC] dark:border-border space-y-2">
+            <ShieldCheck className="w-10 h-10 text-owed mx-auto stroke-1" />
+            <h3 className="text-sm font-bold text-text">{t('dashboard.youAreSettledUp')}</h3>
+            <p className="text-xs text-muted max-w-sm mx-auto">
+              All debts in this circle are currently at equilibrium. No pending payments required!
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4" id="tour-settle-list">
           {transactions.map((tx, idx) => {
             const isMePayer = tx.fromUserId === user.id;
             const isMeReceiver = tx.toUserId === user.id;
@@ -338,6 +338,7 @@ export const SettleUpPage: React.FC = () => {
           })}
         </div>
       )}
+      </div>
 
       {/* QR Code Modal (Guaranteed white background for QR code) */}
       {selectedTxForQr && (

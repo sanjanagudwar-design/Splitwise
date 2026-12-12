@@ -63,53 +63,55 @@ export const ProfilePage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6 animate-in fade-in duration-200">
-      {/* Android Quick Navigation Cards inside Account Tab */}
-      <div className="md:hidden grid grid-cols-2 gap-2.5">
-        <Link
-          to="/dashboard"
-          className="p-3 rounded-xl bg-card border border-border flex items-center gap-2 text-xs font-bold text-text"
-        >
-          <LayoutDashboard className="w-4 h-4 text-primary" />
-          <span>Dashboard</span>
-        </Link>
-        <Link
-          to="/settle-up"
-          className="p-3 rounded-xl bg-card border border-border flex items-center gap-2 text-xs font-bold text-text"
-        >
-          <ArrowRightLeft className="w-4 h-4 text-accent" />
-          <span>UPI Settle Up</span>
-        </Link>
-        <Link
-          to="/expenses"
-          className="p-3 rounded-xl bg-card border border-border flex items-center gap-2 text-xs font-bold text-text"
-        >
-          <Receipt className="w-4 h-4 text-primary" />
-          <span>All expenses</span>
-        </Link>
-        <Link
-          to="/insights"
-          className="p-3 rounded-xl bg-card border border-border flex items-center gap-2 text-xs font-bold text-text"
-        >
-          <PieChart className="w-4 h-4 text-primary" />
-          <span>Charts &amp; totals</span>
-        </Link>
-      </div>
-
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-text tracking-tight flex items-center gap-2.5">
-          <UserIcon className="w-7 h-7 text-primary" />
+    <div>
+      {/* Flush Splitwise Account Header Band */}
+      <div className="px-4 py-3.5 bg-[#EEEEEE] dark:bg-slate-800/80 border-b border-[#DDDDDD] dark:border-border">
+        <h1 className="text-xl font-bold text-text tracking-tight flex items-center gap-2">
+          <UserIcon className="w-5 h-5 text-primary" />
           <span>{t('profile.title')}</span>
         </h1>
-        <p className="text-sm text-muted mt-1">{t('profile.subtitle')}</p>
+        <p className="text-xs text-muted mt-0.5">{t('profile.subtitle')}</p>
       </div>
 
-      {savedSuccess && (
-        <div className="p-4 rounded-2xl bg-owed/15 border border-owed/30 text-owed text-sm font-bold flex items-center gap-2 shadow-lg animate-in slide-in-from-top-4 duration-200">
-          <CheckCircle className="w-5 h-5" />
-          <span>{t('profile.savedSuccess')}</span>
+      <div className="p-4 space-y-4">
+        {/* Android Quick Navigation Cards inside Account Tab */}
+        <div className="md:hidden grid grid-cols-2 gap-2.5">
+          <Link
+            to="/dashboard"
+            className="p-3 rounded-xl bg-card border border-border flex items-center gap-2 text-xs font-bold text-text"
+          >
+            <LayoutDashboard className="w-4 h-4 text-primary" />
+            <span>Dashboard</span>
+          </Link>
+          <Link
+            to="/settle-up"
+            className="p-3 rounded-xl bg-card border border-border flex items-center gap-2 text-xs font-bold text-text"
+          >
+            <ArrowRightLeft className="w-4 h-4 text-accent" />
+            <span>UPI Settle Up</span>
+          </Link>
+          <Link
+            to="/expenses"
+            className="p-3 rounded-xl bg-card border border-border flex items-center gap-2 text-xs font-bold text-text"
+          >
+            <Receipt className="w-4 h-4 text-primary" />
+            <span>All expenses</span>
+          </Link>
+          <Link
+            to="/insights"
+            className="p-3 rounded-xl bg-card border border-border flex items-center gap-2 text-xs font-bold text-text"
+          >
+            <PieChart className="w-4 h-4 text-primary" />
+            <span>Charts &amp; totals</span>
+          </Link>
         </div>
-      )}
+
+        {savedSuccess && (
+          <div className="p-3 rounded-[4px] bg-owed/15 border border-owed/30 text-owed text-xs font-bold flex items-center gap-2">
+            <CheckCircle className="w-4 h-4" />
+            <span>{t('profile.savedSuccess')}</span>
+          </div>
+        )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Personal Details Card */}
@@ -227,6 +229,7 @@ export const ProfilePage: React.FC = () => {
           </button>
         </div>
       </form>
+      </div>
     </div>
   );
 };

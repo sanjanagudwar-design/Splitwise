@@ -108,7 +108,11 @@ export const FriendsListPage: React.FC = () => {
         {filtered.length === 0 ? (
           <div className="p-10 text-center text-xs text-muted space-y-2">
             <CheckCircle2 className="w-8 h-8 text-muted mx-auto opacity-50" />
-            <p>No friends match your search.</p>
+            <p>
+              {friends.length === 0
+                ? 'No friends yet — click “Add friend” above to add your first contact.'
+                : 'No friends match your search.'}
+            </p>
           </div>
         ) : (
           filtered.map((item) => (

@@ -3,11 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router-dom';
 import {
   PieChart as PieChartIcon,
-  TrendingUp,
   BarChart3,
   Calendar,
-  Tag,
-  DollarSign,
 } from 'lucide-react';
 import {
   PieChart,
@@ -110,27 +107,31 @@ export const InsightsPage: React.FC = () => {
     }
   });
 
+  const topCategoryDisplay =
+    topCategory === 'None' ? '—' : t(`categories.${topCategory}`) || topCategory;
+
   return (
-    <div className="space-y-8 animate-in fade-in duration-200">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      {/* Flush Splitwise Header Band */}
+      <div className="px-4 py-3.5 bg-[#EEEEEE] dark:bg-slate-800/80 border-b border-[#DDDDDD] dark:border-border flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-text tracking-tight flex items-center gap-2.5">
-            <PieChartIcon className="w-7 h-7 text-primary" />
+          <h1 className="text-xl font-bold text-text tracking-tight flex items-center gap-2">
+            <PieChartIcon className="w-5 h-5 text-primary" />
             <span>{t('insights.title')}</span>
           </h1>
-          <p className="text-sm text-muted mt-1">{t('insights.subtitle')}</p>
+          <p className="text-xs text-muted mt-0.5">{t('insights.subtitle')}</p>
         </div>
 
         {/* Group Selector */}
         <div className="flex items-center gap-2">
-          <label className="text-xs font-semibold text-muted uppercase">Scope:</label>
+          <label className="text-[11px] font-bold text-muted uppercase">Scope:</label>
           <select
             value={selectedGroupId}
             onChange={(e) => setSelectedGroupId(e.target.value)}
-            className="px-3.5 py-2 rounded-xl border border-border bg-card text-text text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-sm"
+            className="px-2.5 py-1.5 rounded-[4px] border border-[#CCCCCC] dark:border-border bg-card text-text text-xs font-semibold focus:outline-none focus:border-[#0F766E]"
           >
             <option value="all">All Groups</option>
+            <option value="non_group">Non-group 1-on-1</option>
             {groups.map((g) => (
               <option key={g.id} value={g.id}>
                 {g.name}
@@ -140,164 +141,154 @@ export const InsightsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 3 Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        <div className="p-6 rounded-3xl bg-card border border-border shadow-soft flex items-center justify-between">
-          <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-muted block mb-1">
-              Total Expenses Recorded
-            </span>
-            <span className="text-2xl sm:text-3xl font-extrabold font-mono text-text">
-              {formatCurrency(paiseToRupees(totalPaise))}
-            </span>
-            <span className="text-xs text-muted block mt-1">
-              Across {filteredExpenses.length} transactions
-            </span>
-          </div>
-          <div className="p-3 rounded-2xl bg-primary/10 text-primary">
-            <DollarSign className="w-6 h-6" />
-          </div>
+      {/* 3-Column Splitwise Metric Summary Strip */}
+      <div className="grid grid-cols-3 divide-x divide-[#DDDDDD] dark:divide-border border-b border-[#DDDDDD] dark:border-border bg-card text-center">
+        <div className="py-3 px-2">
+          <span className="text-[11px] font-medium text-muted block">Total spent</span>
+          <span className="text-sm sm:text-base font-bold font-mono text-text">
+            {formatCurrency(paiseToRupees(totalPaise))}
+          </span>
+          <span className="text-[10px] text-muted block">{filteredExpenses.length} expenses</span>
         </div>
 
-        <div className="p-6 rounded-3xl bg-card border border-border shadow-soft flex items-center justify-between">
-          <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-muted block mb-1">
-              {t('insights.highestCategory')}
-            </span>
-            <span className="text-2xl sm:text-3xl font-extrabold text-text truncate max-w-[180px] block">
-              {t(`categories.${topCategory}`) || topCategory}
-            </span>
-            <span className="text-xs text-muted block mt-1">
-              {formatCurrency(paiseToRupees(topCatAmount))} total
-            </span>
-          </div>
-          <div className="p-3 rounded-2xl bg-accent/10 text-accent">
-            <Tag className="w-6 h-6" />
-          </div>
+        <div className="py-3 px-2">
+          <span className="text-[11px] font-medium text-muted block">Top category</span>
+          <span className="text-sm sm:text-base font-bold text-text truncate block">
+            {topCategoryDisplay}
+          </span>
+          <span className="text-[10px] text-muted block">
+            {formatCurrency(paiseToRupees(topCatAmount))}
+          </span>
         </div>
 
-        <div className="p-6 rounded-3xl bg-card border border-border shadow-soft flex items-center justify-between">
-          <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-muted block mb-1">
-              {t('insights.averageMonthly')}
-            </span>
-            <span className="text-2xl sm:text-3xl font-extrabold font-mono text-text">
-              {formatCurrency(paiseToRupees(totalPaise / Math.max(monthlyData.length, 1)))}
-            </span>
-            <span className="text-xs text-muted block mt-1">Estimated monthly run rate</span>
-          </div>
-          <div className="p-3 rounded-2xl bg-owed/10 text-owed">
-            <TrendingUp className="w-6 h-6" />
-          </div>
+        <div className="py-3 px-2">
+          <span className="text-[11px] font-medium text-muted block">Monthly avg</span>
+          <span className="text-sm sm:text-base font-bold font-mono text-[#16A34A]">
+            {formatCurrency(paiseToRupees(totalPaise / Math.max(monthlyData.length, 1)))}
+          </span>
+          <span className="text-[10px] text-muted block">Run rate</span>
         </div>
       </div>
 
-      {/* Visual Charts Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Donut Chart: By Category */}
-        <div className="p-6 rounded-3xl bg-card border border-border shadow-soft space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-text flex items-center gap-2">
-              <PieChartIcon className="w-5 h-5 text-primary" />
-              <span>{t('insights.byCategory')}</span>
-            </h3>
+      {/* Visual Charts Stack (Clean full width inside 560px Splitwise column) */}
+      <div className="p-4 space-y-4">
+        {filteredExpenses.length === 0 ? (
+          <div className="p-8 rounded-[6px] border border-dashed border-[#CCCCCC] dark:border-border text-center space-y-2">
+            <PieChartIcon className="w-8 h-8 text-muted mx-auto stroke-1" />
+            <p className="text-sm font-semibold text-text">No expenses recorded yet</p>
+            <p className="text-xs text-muted">
+              Add shared expenses from Dashboard or a group to see category breakdowns and monthly trends.
+            </p>
           </div>
-
-          <div className="h-72 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={categoryData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={65}
-                  outerRadius={95}
-                  paddingAngle={4}
-                  dataKey="value"
-                >
-                  {categoryData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip
-                  formatter={(val: unknown) => [formatCurrency(Number(val) || 0), 'Spent']}
-                  contentStyle={{
-                    backgroundColor: 'var(--card)',
-                    borderColor: 'var(--border)',
-                    borderRadius: '1rem',
-                    color: 'var(--text)',
-                    fontSize: '12px',
-                    fontWeight: '600',
-                  }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-
-          {/* Category legend pills */}
-          <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
-            {categoryData.map((item) => (
-              <div
-                key={item.categoryKey}
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-bg border border-border text-xs"
-              >
-                <span
-                  className="w-2.5 h-2.5 rounded-full"
-                  style={{ backgroundColor: item.color }}
-                />
-                <span className="text-text font-medium">{item.name}</span>
-                <span className="text-muted font-mono">{formatCurrency(item.value)}</span>
+        ) : (
+          <div className="grid grid-cols-1 gap-4">
+            {/* Donut Chart: By Category */}
+            <div className="p-4 rounded-[6px] bg-card border border-[#DDDDDD] dark:border-border space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-text flex items-center gap-2">
+                  <PieChartIcon className="w-4 h-4 text-primary" />
+                  <span>{t('insights.byCategory')}</span>
+                </h3>
               </div>
-            ))}
-          </div>
-        </div>
 
-        {/* Bar Chart: By Month */}
-        <div className="p-6 rounded-3xl bg-card border border-border shadow-soft space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-text flex items-center gap-2">
-              <BarChart3 className="w-5 h-5 text-accent" />
-              <span>{t('insights.byMonth')}</span>
-            </h3>
-            <span className="text-xs text-muted flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5" />
-              Last 4 Months
-            </span>
-          </div>
+              <div className="h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={categoryData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={58}
+                      outerRadius={88}
+                      paddingAngle={4}
+                      dataKey="value"
+                    >
+                      {categoryData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      formatter={(val: unknown) => [formatCurrency(Number(val) || 0), 'Spent']}
+                      contentStyle={{
+                        backgroundColor: 'var(--card)',
+                        borderColor: 'var(--border)',
+                        borderRadius: '0.5rem',
+                        color: 'var(--text)',
+                        fontSize: '12px',
+                        fontWeight: '600',
+                      }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
 
-          <div className="h-72 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={monthlyData} margin={{ top: 20, right: 20, left: 0, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" opacity={0.15} />
-                <XAxis dataKey="month" stroke="var(--muted)" fontSize={12} tickLine={false} />
-                <YAxis
-                  stroke="var(--muted)"
-                  fontSize={12}
-                  tickLine={false}
-                  tickFormatter={(val) => `₹${val}`}
-                />
-                <Tooltip
-                  formatter={(val: unknown) => [formatCurrency(Number(val) || 0), 'Total Spent']}
-                  contentStyle={{
-                    backgroundColor: 'var(--card)',
-                    borderColor: 'var(--border)',
-                    borderRadius: '1rem',
-                    color: 'var(--text)',
-                    fontSize: '12px',
-                    fontWeight: '600',
-                  }}
-                />
-                <Bar dataKey="amount" fill="var(--primary)" radius={[8, 8, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+              {/* Category legend pills */}
+              <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
+                {categoryData.map((item) => (
+                  <div
+                    key={item.categoryKey}
+                    className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-bg border border-border text-xs"
+                  >
+                    <span
+                      className="w-2.5 h-2.5 rounded-full"
+                      style={{ backgroundColor: item.color }}
+                    />
+                    <span className="text-text font-medium">{item.name}</span>
+                    <span className="text-muted font-mono">{formatCurrency(item.value)}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
 
-          <div className="p-3 rounded-2xl bg-bg border border-border text-xs text-muted leading-relaxed">
-            {peakMonth
-              ? `Peak spending was in ${peakMonth.month} (${formatCurrency(peakMonth.amount)}), with ${t(`categories.${topCategory}`) || topCategory} as the largest category.`
-              : 'Add expenses to visualize monthly spending trends.'}
+            {/* Bar Chart: By Month */}
+            <div className="p-4 rounded-[6px] bg-card border border-[#DDDDDD] dark:border-border space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-text flex items-center gap-2">
+                  <BarChart3 className="w-4 h-4 text-accent" />
+                  <span>{t('insights.byMonth')}</span>
+                </h3>
+                <span className="text-xs text-muted flex items-center gap-1">
+                  <Calendar className="w-3.5 h-3.5" />
+                  Monthly Trends
+                </span>
+              </div>
+
+              <div className="h-60 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={monthlyData} margin={{ top: 15, right: 15, left: 0, bottom: 5 }}>
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.15} />
+                    <XAxis dataKey="month" stroke="var(--muted)" fontSize={12} tickLine={false} />
+                    <YAxis
+                      stroke="var(--muted)"
+                      fontSize={12}
+                      tickLine={false}
+                      tickFormatter={(val) => `₹${val}`}
+                    />
+                    <Tooltip
+                      formatter={(val: unknown) => [formatCurrency(Number(val) || 0), 'Total Spent']}
+                      contentStyle={{
+                        backgroundColor: 'var(--card)',
+                        borderColor: 'var(--border)',
+                        borderRadius: '0.5rem',
+                        color: 'var(--text)',
+                        fontSize: '12px',
+                        fontWeight: '600',
+                      }}
+                    />
+                    <Bar dataKey="amount" fill="var(--primary)" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+
+              {peakMonth && (
+                <div className="p-2.5 rounded bg-bg border border-border text-xs text-muted leading-relaxed">
+                  Peak spending was in {peakMonth.month} ({formatCurrency(peakMonth.amount)}), with{' '}
+                  {topCategoryDisplay} as the largest category.
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

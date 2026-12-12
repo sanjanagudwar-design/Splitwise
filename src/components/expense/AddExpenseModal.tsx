@@ -19,6 +19,7 @@ import {
 import { type Group, type Expense, type User } from '../../api/mockData';
 import { api } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import { useEvenlyData } from '../../lib/useEvenlyData';
 import { calculateSplits } from '../../lib/splitCalculator';
 import { formatCurrency, rupeesToPaise } from '../../lib/formatters';
 
@@ -52,8 +53,13 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
 }) => {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const allUsers = api.getAllUsers();
-  const allGroups = availableGroups || api.getGroups();
+  const { allUsers, groups: liveGroups } = useEvenlyData();
+  const allGroups = availableGroups && availableGroups.length > 0 ? availableGroups : liveGroups;
+
+  const [showQuickFriend, setShowQuickFriend] = useState(false);
+  const [quickFriendName, setQuickFriendName] = useState('');
+  const [quickFriendEmail, setQuickFriendEmail] = useState('');
+  const [quickFriendError, setQuickFriendError] = useState<string | null>(null);
 
   const initialGroupId = editingExpense
     ? editingExpense.groupId
@@ -304,6 +310,25 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
     }, 200);
   };
 
+  const handleQuickAddFriend = () => {
+    const cleanName = quickFriendName.trim();
+    const cleanEmail = quickFriendEmail.trim();
+    if (!cleanName || !cleanEmail) {
+      setQuickFriendError('Name and email are required.');
+      return;
+    }
+    try {
+      const added = api.addFriend({ name: cleanName, email: cleanEmail });
+      setSelectedMemberIds((prev) => Array.from(new Set([...prev, added.id])));
+      setQuickFriendName('');
+      setQuickFriendEmail('');
+      setQuickFriendError(null);
+      setShowQuickFriend(false);
+    } catch (err: unknown) {
+      setQuickFriendError(err instanceof Error ? err.message : 'Could not add friend');
+    }
+  };
+
   const handleMemberToggle = (memberId: string) => {
     if (selectedMemberIds.includes(memberId)) {
       if (selectedMemberIds.length > 1) {
@@ -456,7 +481,7 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
               </select>
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               {candidateMembers.map((m) => {
                 const isSelected = selectedMemberIds.includes(m.id);
                 return (
@@ -475,7 +500,52 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
                   </button>
                 );
               })}
+
+              {selectedGroupId === 'non_group' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuickFriendError(null);
+                    setShowQuickFriend((s) => !s);
+                  }}
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border border-dashed border-[#0F766E]/50 text-[#0F766E] hover:bg-[#0F766E]/10 transition-colors"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>Add friend</span>
+                </button>
+              )}
             </div>
+
+            {showQuickFriend && selectedGroupId === 'non_group' && (
+              <div className="pt-2 border-t border-border space-y-2">
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    value={quickFriendName}
+                    onChange={(e) => setQuickFriendName(e.target.value)}
+                    placeholder="Friend's name"
+                    className="flex-1 px-2.5 py-1.5 rounded-lg border border-border bg-card text-text text-xs focus:outline-none focus:border-primary"
+                  />
+                  <input
+                    type="email"
+                    value={quickFriendEmail}
+                    onChange={(e) => setQuickFriendEmail(e.target.value)}
+                    placeholder="Friend's email"
+                    className="flex-1 px-2.5 py-1.5 rounded-lg border border-border bg-card text-text text-xs focus:outline-none focus:border-primary"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleQuickAddFriend}
+                    className="px-3 py-1.5 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-bold shrink-0"
+                  >
+                    Add
+                  </button>
+                </div>
+                {quickFriendError && (
+                  <p className="text-[11px] text-danger font-medium">{quickFriendError}</p>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Optional Quick Natural-Language Helper */}
