@@ -125,40 +125,42 @@ export const DashboardPage: React.FC = () => {
         {/* Sub-header Bar: YOU OWE | [view as list / view as chart] | YOU ARE OWED */}
         <div
           id="tour-groups-section"
-          className="px-4 py-2 border-b border-[#EEEEEE] dark:border-border/80 flex items-center justify-between gap-2 bg-card"
+          className="px-3 sm:px-4 py-2 border-b border-[#EEEEEE] dark:border-border/80 flex items-center justify-between gap-2 bg-card"
         >
-          <span className="text-[12px] font-bold uppercase tracking-wide text-[#999999] dark:text-muted">
+          <span className="text-[10px] sm:text-[12px] font-bold uppercase tracking-wide text-[#999999] dark:text-muted whitespace-nowrap">
             YOU OWE
           </span>
 
-          <div className="inline-flex rounded-[4px] border border-[#CCCCCC] dark:border-border overflow-hidden text-[11px] font-medium">
+          <div className="inline-flex rounded-[4px] border border-[#CCCCCC] dark:border-border overflow-hidden text-[11px] font-medium shrink-0">
             <button
               type="button"
               onClick={() => setViewMode('list')}
-              className={`px-2.5 py-0.5 flex items-center gap-1 transition-colors ${
+              className={`px-2 sm:px-2.5 py-0.5 flex items-center gap-1 whitespace-nowrap transition-colors ${
                 viewMode === 'list'
                   ? 'bg-[#EEEEEE] dark:bg-slate-700 text-text font-semibold shadow-inner'
                   : 'bg-card text-muted hover:text-text'
               }`}
             >
-              <List className="w-3 h-3" />
-              <span>view as list</span>
+              <List className="w-3 h-3 shrink-0" />
+              <span className="sm:hidden">list</span>
+              <span className="hidden sm:inline">view as list</span>
             </button>
             <button
               type="button"
               onClick={() => setViewMode('chart')}
-              className={`px-2.5 py-0.5 border-l border-[#CCCCCC] dark:border-border flex items-center gap-1 transition-colors ${
+              className={`px-2 sm:px-2.5 py-0.5 border-l border-[#CCCCCC] dark:border-border flex items-center gap-1 whitespace-nowrap transition-colors ${
                 viewMode === 'chart'
                   ? 'bg-[#EEEEEE] dark:bg-slate-700 text-text font-semibold shadow-inner'
                   : 'bg-card text-muted hover:text-text'
               }`}
             >
-              <BarChart3 className="w-3 h-3" />
-              <span>view as chart</span>
+              <BarChart3 className="w-3 h-3 shrink-0" />
+              <span className="sm:hidden">chart</span>
+              <span className="hidden sm:inline">view as chart</span>
             </button>
           </div>
 
-          <span className="text-[12px] font-bold uppercase tracking-wide text-[#999999] dark:text-muted text-right">
+          <span className="text-[10px] sm:text-[12px] font-bold uppercase tracking-wide text-[#999999] dark:text-muted text-right whitespace-nowrap">
             YOU ARE OWED
           </span>
         </div>
@@ -348,6 +350,34 @@ export const DashboardPage: React.FC = () => {
                   );
                 })
             )}
+          </div>
+        )}
+
+        {/* Helpful Quick-Start Strip when fresh account has no expenses yet */}
+        {expenses.length === 0 && (
+          <div className="mx-4 mb-4 p-4 rounded-[6px] border border-[#DDDDDD] dark:border-border bg-[#FAFAFA] dark:bg-slate-800/40 space-y-2.5">
+            <p className="text-xs font-bold text-text">Get started with Evenly in 3 steps</p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+              <Link
+                to="/friends"
+                className="px-3 py-2 rounded-[4px] border border-[#CCCCCC] dark:border-border bg-card hover:border-[#0F766E] text-text font-semibold text-center transition-colors"
+              >
+                1. + Add a friend
+              </Link>
+              <Link
+                to="/groups"
+                className="px-3 py-2 rounded-[4px] border border-[#CCCCCC] dark:border-border bg-card hover:border-[#0F766E] text-text font-semibold text-center transition-colors"
+              >
+                2. Create a group
+              </Link>
+              <button
+                type="button"
+                onClick={() => setIsAddExpenseOpen(true)}
+                className="px-3 py-2 rounded-[4px] bg-[#EA580C] hover:bg-[#C2410C] text-white font-semibold text-center transition-colors"
+              >
+                3. Add first expense
+              </button>
+            </div>
           </div>
         )}
       </div>

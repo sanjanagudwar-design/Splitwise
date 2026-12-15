@@ -169,23 +169,33 @@ export const SplitwiseSidebar: React.FC = () => {
         </div>
 
         <div className="space-y-0.5 max-h-44 overflow-y-auto pt-0.5">
-          {filteredGroups.map((g) => {
-            const active = location.pathname === `/group/${g.id}`;
-            return (
-              <Link
-                key={g.id}
-                to={`/group/${g.id}`}
-                className={`flex items-center gap-1.5 px-2 py-1 border-l-[6px] transition-colors truncate text-xs ${
-                  active
-                    ? 'border-[#0F766E] text-[#0F766E] font-bold'
-                    : 'border-transparent text-muted hover:text-text hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
-                }`}
-              >
-                <Tag className="w-3 h-3 shrink-0 opacity-70" />
-                <span className="truncate">{g.name}</span>
-              </Link>
-            );
-          })}
+          {filteredGroups.length === 0 ? (
+            <button
+              type="button"
+              onClick={() => setShowGroupModal(true)}
+              className="w-full text-left px-2 py-1.5 text-[11px] text-muted italic hover:text-[#0F766E]"
+            >
+              {groups.length === 0 ? 'No groups yet — click + add' : 'No matching groups'}
+            </button>
+          ) : (
+            filteredGroups.map((g) => {
+              const active = location.pathname === `/group/${g.id}`;
+              return (
+                <Link
+                  key={g.id}
+                  to={`/group/${g.id}`}
+                  className={`flex items-center gap-1.5 px-2 py-1 border-l-[6px] transition-colors truncate text-xs ${
+                    active
+                      ? 'border-[#0F766E] text-[#0F766E] font-bold'
+                      : 'border-transparent text-muted hover:text-text hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
+                  }`}
+                >
+                  <Tag className="w-3 h-3 shrink-0 opacity-70" />
+                  <span className="truncate">{g.name}</span>
+                </Link>
+              );
+            })
+          )}
         </div>
       </div>
 
@@ -212,23 +222,36 @@ export const SplitwiseSidebar: React.FC = () => {
         </div>
 
         <div className="space-y-0.5 max-h-56 overflow-y-auto pt-0.5">
-          {filteredFriends.map((f) => {
-            const active = location.pathname === `/friend/${f.id}`;
-            return (
-              <Link
-                key={f.id}
-                to={`/friend/${f.id}`}
-                className={`flex items-center gap-1.5 px-2 py-1 border-l-[6px] transition-colors truncate text-xs ${
-                  active
-                    ? 'border-[#0F766E] text-[#0F766E] font-bold'
-                    : 'border-transparent text-muted hover:text-text hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
-                }`}
-              >
-                <UserIcon className="w-3 h-3 shrink-0 opacity-70" />
-                <span className="truncate">{f.name}</span>
-              </Link>
-            );
-          })}
+          {filteredFriends.length === 0 ? (
+            <button
+              type="button"
+              onClick={() => {
+                setFriendError(null);
+                setShowFriendModal(true);
+              }}
+              className="w-full text-left px-2 py-1.5 text-[11px] text-muted italic hover:text-[#0F766E]"
+            >
+              {friends.length === 0 ? 'No friends yet — click + add' : 'No matching friends'}
+            </button>
+          ) : (
+            filteredFriends.map((f) => {
+              const active = location.pathname === `/friend/${f.id}`;
+              return (
+                <Link
+                  key={f.id}
+                  to={`/friend/${f.id}`}
+                  className={`flex items-center gap-1.5 px-2 py-1 border-l-[6px] transition-colors truncate text-xs ${
+                    active
+                      ? 'border-[#0F766E] text-[#0F766E] font-bold'
+                      : 'border-transparent text-muted hover:text-text hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
+                  }`}
+                >
+                  <UserIcon className="w-3 h-3 shrink-0 opacity-70" />
+                  <span className="truncate">{f.name}</span>
+                </Link>
+              );
+            })
+          )}
         </div>
       </div>
 

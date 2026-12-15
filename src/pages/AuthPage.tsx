@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useLocation, useNavigate, Link } from 'react-router-dom';
+import { useLocation, useNavigate, Link, Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useForm } from 'react-hook-form';
@@ -21,7 +21,12 @@ import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { PhoneViewModal } from '../components/ui/PhoneViewModal';
 import { isInsidePhonePreview } from '../lib/phonePreview';
 import { useAuth } from '../context/AuthContext';
-import { getGoogleClientId, isEnvGoogleClientId, saveGoogleClientId } from '../lib/googleAuth';
+import {
+  getGoogleClientId,
+  isEnvGoogleClientId,
+  saveGoogleClientId,
+  startGoogleRedirectSignIn,
+} from '../lib/googleAuth';
 
 const loginSchema = z.object({
   email: z.string().min(1, 'Email is required').email('Invalid email address'),
@@ -49,7 +54,7 @@ export const AuthPage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const { login, signup, loginWithGoogle } = useAuth();
+  const { login, signup, loginWithGoogle, isAuthenticated } = useAuth();
 
   const [activeTab, setActiveTab] = useState<'login' | 'signup'>(
     location.pathname === '/signup' ? 'signup' : 'login'
@@ -188,6 +193,10 @@ export const AuthPage: React.FC = () => {
     setCopiedOrigin(true);
     setTimeout(() => setCopiedOrigin(false), 2000);
   };
+
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
   return (
     <div className="min-h-screen w-full flex flex-col bg-[#F9FAFB] dark:bg-bg text-text">
@@ -549,15 +558,24 @@ export const AuthPage: React.FC = () => {
             <span>{isGoogleLoading ? 'Connecting to Google...' : t('auth.googleButton')}</span>
           </button>
 
-          {!isEnvGoogleClientId() && getGoogleClientId() && !showGoogleSetup && (
-            <div className="mt-2 text-right">
+          {getGoogleClientId() && !showGoogleSetup && (
+            <div className="mt-2 flex items-center justify-between text-[11px]">
               <button
                 type="button"
-                onClick={() => setShowGoogleSetup(true)}
-                className="text-[11px] font-medium text-muted hover:text-[#0F766E] underline"
+                onClick={() => startGoogleRedirectSignIn()}
+                className="font-medium text-[#0F766E] hover:underline"
               >
-                Change Google OAuth Client ID
+                Popup blocked? Use Google redirect
               </button>
+              {!isEnvGoogleClientId() && (
+                <button
+                  type="button"
+                  onClick={() => setShowGoogleSetup(true)}
+                  className="font-medium text-muted hover:text-[#0F766E] underline"
+                >
+                  Change Client ID
+                </button>
+              )}
             </div>
           )}
 

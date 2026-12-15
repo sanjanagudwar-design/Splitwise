@@ -305,6 +305,16 @@ export const api = {
 
     const updated = [newGroup, ...groups];
     localStorage.setItem(scopedKey(STORAGE_KEYS.GROUPS_PREFIX), JSON.stringify(updated));
+
+    api.addActivity({
+      type: 'group_created',
+      description: `${currentUser.name} created group "${newGroup.name}"`,
+      amountPaise: 0,
+      groupId: newGroup.id,
+      groupName: newGroup.name,
+      userName: currentUser.name,
+    });
+
     emitDataChange();
     return newGroup;
   },
@@ -358,7 +368,7 @@ export const api = {
     }
 
     api.addActivity({
-      type: 'expense_added',
+      type: 'member_added',
       description: `${newMember.name} joined ${group.name}`,
       amountPaise: 0,
       groupId: group.id,
@@ -516,8 +526,23 @@ export const api = {
 
   deleteExpense: (id: string) => {
     const expenses = api.getExpenses();
+    const target = expenses.find((e) => e.id === id);
     const updated = expenses.filter((e) => e.id !== id);
     localStorage.setItem(scopedKey(STORAGE_KEYS.EXPENSES_PREFIX), JSON.stringify(updated));
+
+    if (target) {
+      const currentUser = api.getCurrentUser();
+      const group = target.groupId === 'non_group' ? undefined : api.getGroupById(target.groupId);
+      api.addActivity({
+        type: 'expense_deleted',
+        description: `${currentUser.name} deleted "${target.description}" (₹${(target.amountPaise / 100).toLocaleString('en-IN')})`,
+        amountPaise: target.amountPaise,
+        groupId: target.groupId,
+        groupName: group?.name || 'Non-group',
+        userName: currentUser.name,
+      });
+    }
+
     emitDataChange();
   },
 
@@ -527,12 +552,14 @@ export const api = {
 
   addActivity: (activity: Omit<Activity, 'id' | 'timestamp'>): Activity => {
     const activities = api.getActivities();
+    const nowIso = new Date().toISOString();
     const newActivity: Activity = {
       ...activity,
       id: createId('act'),
-      timestamp: 'Just now',
+      createdAt: nowIso,
+      timestamp: nowIso.split('T')[0],
     };
-    const updated = [newActivity, ...activities.slice(0, 20)];
+    const updated = [newActivity, ...activities.slice(0, 499)];
     localStorage.setItem(scopedKey(STORAGE_KEYS.ACTIVITIES_PREFIX), JSON.stringify(updated));
     return newActivity;
   },

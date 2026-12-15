@@ -1,7 +1,11 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { type User } from '../api/mockData';
 import { api } from '../api/client';
-import { revokeGoogleSessionHint, signInWithGoogleAccount } from '../lib/googleAuth';
+import {
+  consumePendingGoogleRedirectProfile,
+  revokeGoogleSessionHint,
+  signInWithGoogleAccount,
+} from '../lib/googleAuth';
 
 interface AuthContextType {
   user: User | null;
@@ -15,10 +19,15 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+function emitAuthChange() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('evenly:auth-changed'));
+  }
+}
+
 function readInitialSessionUser(): User | null {
   try {
     const token = localStorage.getItem('evenly_token');
-    // Purge any stale demo session token so real user auth is enforced
     if (!token || token === 'mock_jwt_demo_token') {
       localStorage.removeItem('evenly_token');
       localStorage.removeItem('evenly_logged_out');
@@ -45,12 +54,45 @@ function readInitialSessionUser(): User | null {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(readInitialSessionUser);
 
+  // Sync login/logout/profile updates across tabs & Phone View iframe
+  useEffect(() => {
+    const syncAuth = () => {
+      setUser(readInitialSessionUser());
+    };
+    window.addEventListener('storage', syncAuth);
+    window.addEventListener('evenly:auth-changed', syncAuth);
+    return () => {
+      window.removeEventListener('storage', syncAuth);
+      window.removeEventListener('evenly:auth-changed', syncAuth);
+    };
+  }, []);
+
+  // Complete Google OAuth redirect login if redirected back from accounts.google.com
+  useEffect(() => {
+    let active = true;
+    consumePendingGoogleRedirectProfile()
+      .then((profile) => {
+        if (!active || !profile) return;
+        const googleUser = api.upsertGoogleAccount(profile);
+        localStorage.setItem('evenly_token', `evenly_google_${profile.sub}_${Date.now()}`);
+        setUser(googleUser);
+        emitAuthChange();
+      })
+      .catch(() => {
+        // Ignored; AuthPage handles interactive OAuth errors
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const isAuthenticated = !!user;
 
   const login = async (email: string, password: string): Promise<boolean> => {
     const authenticated = await api.authenticateEmailAccount(email, password);
     localStorage.setItem('evenly_token', `evenly_email_${Date.now()}`);
     setUser(authenticated);
+    emitAuthChange();
     return true;
   };
 
@@ -58,6 +100,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const created = await api.registerEmailAccount(name, email, password);
     localStorage.setItem('evenly_token', `evenly_email_${Date.now()}`);
     setUser(created);
+    emitAuthChange();
     return true;
   };
 
@@ -66,6 +109,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const googleUser = api.upsertGoogleAccount(profile);
     localStorage.setItem('evenly_token', `evenly_google_${profile.sub}_${Date.now()}`);
     setUser(googleUser);
+    emitAuthChange();
     return true;
   };
 
@@ -74,12 +118,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     api.clearSession();
     revokeGoogleSessionHint();
     setUser(null);
+    emitAuthChange();
   };
 
   const updateUser = (updates: Partial<User>) => {
     if (!user) return;
     const updated = api.updateCurrentUser(updates);
     setUser(updated);
+    emitAuthChange();
   };
 
   return (

@@ -11,6 +11,9 @@ import {
   Tag,
   Paperclip,
   CheckCircle,
+  Users,
+  Trash2,
+  Pencil,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useEvenlyData } from '../lib/useEvenlyData';
@@ -20,11 +23,11 @@ import { type Expense, type User } from '../api/mockData';
 export const HistoryPage: React.FC = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const { groups, expenses: allExpenses, allUsers } = useEvenlyData();
+  const { groups, expenses: allExpenses, allUsers, activities } = useEvenlyData();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGroupId, setSelectedGroupId] = useState('all');
-  const [filterType, setFilterType] = useState<'all' | 'expense' | 'settlement'>('all');
+  const [filterType, setFilterType] = useState<'all' | 'expense' | 'settlement' | 'activity'>('all');
   const [exportNotice, setExportNotice] = useState(false);
 
   if (!user) {
@@ -35,60 +38,89 @@ export const HistoryPage: React.FC = () => {
   groups.forEach((g) => g.members.forEach((m) => userMap.set(m.id, m)));
   userMap.set(user.id, user);
 
-  // Combine and sort chronologically
   interface LedgerItem {
     id: string;
-    type: 'expense' | 'settlement';
+    kind: 'expense' | 'settlement' | 'activity';
+    activityType?: string;
     title: string;
     amountPaise: number;
-    category: Expense['category'];
+    category: Expense['category'] | 'Activity';
     date: string;
+    sortKey: string;
     groupId: string;
     groupName: string;
     payerName: string;
     splitCount: number;
     notes?: string;
     hasReceipt: boolean;
-    rawItem: Expense;
   }
 
-  const ledger: LedgerItem[] = allExpenses.map((e) => {
+  // 1. Live expense & settlement rows
+  const expenseItems: LedgerItem[] = allExpenses.map((e) => {
     const isSettlement = e.description.toLowerCase().startsWith('settlement:');
     const group = groups.find((g) => g.id === e.groupId);
     const payer = userMap.get(e.paidBy[0]?.userId);
 
     return {
-      id: e.id,
-      type: isSettlement ? 'settlement' : 'expense',
+      id: `exp_${e.id}`,
+      kind: isSettlement ? 'settlement' : 'expense',
       title: isSettlement
         ? e.description.replace('Settlement:', '').trim()
         : e.description,
       amountPaise: e.amountPaise,
       category: e.category,
       date: e.date,
+      sortKey: e.createdAt || `${e.date}T12:00:00Z`,
       groupId: e.groupId,
       groupName: e.groupId === 'non_group' ? 'Non-group 1-on-1' : group?.name || 'Group',
       payerName: payer?.name || 'Someone',
       splitCount: e.splits.length,
       notes: e.notes,
       hasReceipt: !!e.receiptUrl,
-      rawItem: e,
     };
   });
 
-  // Sort descending by date
-  ledger.sort((a, b) => b.date.localeCompare(a.date));
+  // 2. Persistent activity log entries (group creations, edits, deletions, member additions)
+  // Avoid duplicating active expense_added/settlement rows already shown above unless viewing Activity filter
+  const activityItems: LedgerItem[] = activities
+    .filter(
+      (act) =>
+        act.type === 'group_created' ||
+        act.type === 'member_added' ||
+        act.type === 'expense_deleted' ||
+        act.type === 'expense_updated' ||
+        filterType === 'activity'
+    )
+    .map((act) => ({
+      id: `act_${act.id}`,
+      kind: 'activity',
+      activityType: act.type,
+      title: act.description,
+      amountPaise: act.amountPaise || 0,
+      category: 'Activity',
+      date: act.createdAt ? act.createdAt.split('T')[0] : act.timestamp,
+      sortKey: act.createdAt || act.timestamp,
+      groupId: act.groupId,
+      groupName: act.groupName || 'Workspace',
+      payerName: act.userName,
+      splitCount: 0,
+      hasReceipt: false,
+    }));
 
-  // Filter items
-  const filteredLedger = ledger.filter((item) => {
-    // Group filter
+  const combined: LedgerItem[] =
+    filterType === 'activity'
+      ? activityItems
+      : [...expenseItems, ...activityItems];
+
+  combined.sort((a, b) => b.sortKey.localeCompare(a.sortKey));
+
+  const filteredLedger = combined.filter((item) => {
     if (selectedGroupId !== 'all' && item.groupId !== selectedGroupId) {
       return false;
     }
-    // Type filter
-    if (filterType === 'expense' && item.type !== 'expense') return false;
-    if (filterType === 'settlement' && item.type !== 'settlement') return false;
-    // Search query
+    if (filterType === 'expense' && item.kind !== 'expense') return false;
+    if (filterType === 'settlement' && item.kind !== 'settlement') return false;
+    if (filterType === 'activity' && item.kind !== 'activity') return false;
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       const matchTitle = item.title.toLowerCase().includes(q);
@@ -99,24 +131,28 @@ export const HistoryPage: React.FC = () => {
     return true;
   });
 
-  // Summary statistics
-  const totalVolumePaise = filteredLedger.reduce((sum, item) => sum + item.amountPaise, 0);
-  const totalSettledPaise = filteredLedger
-    .filter((i) => i.type === 'settlement')
+  const totalVolumePaise = expenseItems.reduce((sum, item) => sum + item.amountPaise, 0);
+  const totalSettledPaise = expenseItems
+    .filter((i) => i.kind === 'settlement')
     .reduce((sum, item) => sum + item.amountPaise, 0);
-  const totalExpenseCount = filteredLedger.filter((i) => i.type === 'expense').length;
+  const totalExpenseCount = expenseItems.filter((i) => i.kind === 'expense').length;
 
-  // 1-Click CSV Exporter (with formula injection sanitization & blob cleanup)
   const escapeCsvCell = (val: string) => {
     const safe = /^[=+\-@\t\r]/.test(val) ? `'${val}` : val;
     return `"${safe.replace(/"/g, '""')}"`;
   };
 
   const handleExportCSV = () => {
-    const headers = ['Date', 'Type', 'Category', 'Description', 'Group', 'Amount (INR)', 'Paid By', 'Participants'];
+    const headers = ['Date', 'Type', 'Category', 'Description', 'Group', 'Amount (INR)', 'User', 'Participants'];
     const rows = filteredLedger.map((item) => [
       escapeCsvCell(item.date),
-      escapeCsvCell(item.type === 'settlement' ? 'UPI Settlement' : 'Expense'),
+      escapeCsvCell(
+        item.kind === 'settlement'
+          ? 'UPI Settlement'
+          : item.kind === 'activity'
+          ? item.activityType || 'Activity'
+          : 'Expense'
+      ),
       escapeCsvCell(item.category),
       escapeCsvCell(item.title),
       escapeCsvCell(item.groupName),
@@ -192,6 +228,7 @@ export const HistoryPage: React.FC = () => {
               className="px-2.5 py-1.5 rounded-[4px] border border-[#CCCCCC] dark:border-border bg-card text-text text-xs font-semibold focus:outline-none focus:border-[#0F766E]"
             >
               <option value="all">All Groups</option>
+              <option value="non_group">Non-group 1-on-1</option>
               {groups.map((g) => (
                 <option key={g.id} value={g.id}>
                   {g.name}
@@ -202,12 +239,13 @@ export const HistoryPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {(
               [
                 { id: 'all', label: t('history.filterAll') },
                 { id: 'expense', label: t('history.filterExpenses') },
                 { id: 'settlement', label: t('history.filterSettlements') },
+                { id: 'activity', label: 'Audit Log' },
               ] as const
             ).map((chip) => (
               <button
@@ -238,7 +276,11 @@ export const HistoryPage: React.FC = () => {
           </div>
         ) : (
           filteredLedger.map((item) => {
-            const isSettlement = item.type === 'settlement';
+            const isSettlement = item.kind === 'settlement';
+            const isDeleted = item.activityType === 'expense_deleted';
+            const isUpdated = item.activityType === 'expense_updated';
+            const isGroupEvent =
+              item.activityType === 'group_created' || item.activityType === 'member_added';
 
             return (
               <div
@@ -250,11 +292,21 @@ export const HistoryPage: React.FC = () => {
                     className={`w-9 h-9 rounded-[4px] flex items-center justify-center shrink-0 border ${
                       isSettlement
                         ? 'bg-emerald-500/10 border-emerald-500/20 text-[#16A34A]'
+                        : isDeleted
+                        ? 'bg-red-500/10 border-red-500/20 text-danger'
+                        : isGroupEvent
+                        ? 'bg-[#0F766E]/10 border-[#0F766E]/20 text-[#0F766E]'
                         : 'bg-[#F6F6F6] dark:bg-slate-800 border-[#DDDDDD] dark:border-border text-muted'
                     }`}
                   >
                     {isSettlement ? (
                       <ArrowRightLeft className="w-4 h-4" />
+                    ) : isDeleted ? (
+                      <Trash2 className="w-4 h-4" />
+                    ) : isUpdated ? (
+                      <Pencil className="w-4 h-4" />
+                    ) : isGroupEvent ? (
+                      <Users className="w-4 h-4" />
                     ) : (
                       <Tag className="w-4 h-4" />
                     )}
@@ -266,7 +318,11 @@ export const HistoryPage: React.FC = () => {
                     </p>
 
                     <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted mt-0.5">
-                      <span>{t('history.payerLabel', { name: item.payerName })}</span>
+                      <span>
+                        {item.kind === 'activity'
+                          ? item.payerName
+                          : t('history.payerLabel', { name: item.payerName })}
+                      </span>
                       <span>•</span>
                       <span className="px-1.5 py-0.2 rounded bg-[#F5F5F5] dark:bg-slate-800 border border-[#E5E5E5] dark:border-border text-[10px]">
                         {item.groupName}
@@ -286,18 +342,30 @@ export const HistoryPage: React.FC = () => {
                 </div>
 
                 {/* Amount */}
-                <div className="text-right shrink-0">
-                  <span
-                    className={`text-sm font-mono font-bold ${
-                      isSettlement ? 'text-[#16A34A]' : 'text-text'
-                    }`}
-                  >
-                    {formatCurrency(paiseToRupees(item.amountPaise))}
-                  </span>
-                  <span className="text-[10px] text-muted block uppercase">
-                    {isSettlement ? 'Settled' : `${item.splitCount} split`}
-                  </span>
-                </div>
+                {item.amountPaise > 0 && (
+                  <div className="text-right shrink-0">
+                    <span
+                      className={`text-sm font-mono font-bold ${
+                        isSettlement
+                          ? 'text-[#16A34A]'
+                          : isDeleted
+                          ? 'text-muted line-through'
+                          : 'text-text'
+                      }`}
+                    >
+                      {formatCurrency(paiseToRupees(item.amountPaise))}
+                    </span>
+                    <span className="text-[10px] text-muted block uppercase">
+                      {isSettlement
+                        ? 'Settled'
+                        : isDeleted
+                        ? 'Deleted'
+                        : isUpdated
+                        ? 'Updated'
+                        : `${item.splitCount} split`}
+                    </span>
+                  </div>
+                )}
               </div>
             );
           })

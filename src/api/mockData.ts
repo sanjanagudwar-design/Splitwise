@@ -53,9 +53,16 @@ export interface Group {
 
 export interface Activity {
   id: string;
-  type: 'expense_added' | 'expense_updated' | 'settlement';
+  type:
+    | 'expense_added'
+    | 'expense_updated'
+    | 'expense_deleted'
+    | 'settlement'
+    | 'group_created'
+    | 'member_added';
   description: string;
   timestamp: string;
+  createdAt?: string;
   amountPaise: number;
   groupId: string;
   groupName: string;

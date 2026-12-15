@@ -91,4 +91,34 @@ describe('googleAuth & per-user client workspaces', () => {
     expect(api.getFriends()).toHaveLength(0);
     expect(api.getExpenses()).toHaveLength(0);
   });
+
+  it('persists activity history across edits, deletes, logout, and re-login', async () => {
+    const user = await api.registerEmailAccount('Meera', 'meera@example.com', 'pass123');
+    const friend = api.addFriend({ name: 'Kabir', email: 'kabir@example.com' });
+    const group = api.createGroup('Pune Flat', 'Apartment', [friend.id]);
+    const exp = api.addExpense({
+      groupId: group.id,
+      description: 'WiFi Bill',
+      amountPaise: 100000,
+      category: 'Utilities',
+      date: '2026-12-15',
+      paidBy: [{ userId: user.id, amountPaise: 100000 }],
+      splits: [
+        { userId: user.id, amountPaise: 50000 },
+        { userId: friend.id, amountPaise: 50000 },
+      ],
+      splitType: 'equal',
+    });
+    api.updateExpense(exp.id, { description: 'Airtel WiFi Bill' });
+    api.deleteExpense(exp.id);
+
+    api.clearSession();
+    await api.authenticateEmailAccount('meera@example.com', 'pass123');
+
+    const types = api.getActivities().map((a) => a.type);
+    expect(types).toContain('group_created');
+    expect(types).toContain('expense_added');
+    expect(types).toContain('expense_updated');
+    expect(types).toContain('expense_deleted');
+  });
 });
